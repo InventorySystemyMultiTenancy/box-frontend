@@ -181,7 +181,7 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
 
   const { data: clients } = useQuery({
     queryKey: ["clients-with-login", clientSearch],
-    queryFn: async () => ((await api.clients(token!, { q: clientSearch, pageSize: 20 })).items as Client[]).filter((c) => c.userId),
+    queryFn: async () => ((await api.clients(token!, { q: clientSearch, pageSize: 200 })).items as Client[]).filter((c) => c.userId),
     enabled: !!token && open && clientMode === "existing",
   });
 
@@ -535,17 +535,26 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
             {clientMode === "existing" ? (
               <div className="grid gap-2">
                 <Input placeholder="Buscar cliente por nome, telefone..." value={clientSearch} onChange={(e) => setClientSearch(e.target.value)} />
-                <Select value={selectedClientId} onValueChange={setSelectedClientId}>
-                  <SelectTrigger><SelectValue placeholder="Selecione o cliente..." /></SelectTrigger>
-                  <SelectContent>
-                    {(clients ?? []).map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.name} {c.phone ? `· ${c.phone}` : ""}</SelectItem>
-                    ))}
-                    {(clients ?? []).length === 0 && (
-                      <div className="px-2 py-1.5 text-xs text-muted-foreground">Nenhum cliente com acesso encontrado.</div>
-                    )}
-                  </SelectContent>
-                </Select>
+                {/* Lista com rolagem própria (a caixa de seleção não rolava dentro da janela, no celular). */}
+                <div className="max-h-60 overflow-y-auto overscroll-contain rounded-md border p-1" role="listbox" aria-label="Clientes">
+                  {(clients ?? []).map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="option"
+                      aria-selected={c.id === selectedClientId}
+                      className={`w-full rounded px-2.5 py-2 text-left text-sm ${c.id === selectedClientId ? "bg-primary/10 font-medium text-primary" : "hover:bg-muted"}`}
+                      onClick={() => setSelectedClientId(c.id)}
+                    >
+                      {c.name} {c.phone ? <span className="text-muted-foreground">· {c.phone}</span> : null}
+                    </button>
+                  ))}
+                  {clients && clients.length === 0 && (
+                    <div className="px-2 py-1.5 text-xs text-muted-foreground">Nenhum cliente com acesso encontrado.</div>
+                  )}
+                  {!clients && <div className="px-2 py-1.5 text-xs text-muted-foreground">Carregando clientes...</div>}
+                </div>
+                {selectedClient && <span className="text-xs text-muted-foreground">Selecionado: <strong>{selectedClient.name}</strong></span>}
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -588,39 +597,29 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
                     onChange={(e) => setVehicleSearch(e.target.value)}
                   />
                 )}
-                <Select value={selectedVehicleId} onValueChange={setSelectedVehicleId}>
-                  <SelectTrigger><SelectValue placeholder="Selecione o veículo..." /></SelectTrigger>
-                  <SelectContent>
-                    {(clientVehicles ?? [])
-                      .filter((v) => v.id === selectedVehicleId || filteredVehicles.includes(v))
-                      .map((v) => (
-                        <SelectItem key={v.id} value={v.id}>{v.brand} {v.model} {v.year} {v.plate ? `· ${v.plate}` : ""}</SelectItem>
-                      ))}
-                    {(clientVehicles ?? []).length === 0 && (
-                      <div className="px-2 py-1.5 text-xs text-muted-foreground">Este cliente ainda não tem veículo cadastrado.</div>
-                    )}
-                    {(clientVehicles ?? []).length > 0 && filteredVehicles.length === 0 && (
-                      <div className="px-2 py-1.5 text-xs text-muted-foreground">Nenhum veículo deste cliente com &quot;{vehicleSearch}&quot;.</div>
-                    )}
-                  </SelectContent>
-                </Select>
-                {vehicleTerm && filteredVehicles.length > 0 && (
-                  <div className="grid gap-1">
-                    {filteredVehicles.slice(0, 5).map((v) => (
-                      <button
-                        key={v.id}
-                        type="button"
-                        className={`rounded-md border px-2.5 py-1.5 text-left text-sm ${v.id === selectedVehicleId ? "border-primary bg-primary/10" : "hover:bg-muted"}`}
-                        onClick={() => setSelectedVehicleId(v.id)}
-                      >
-                        <span className="font-medium">{v.plate ?? "Sem placa"}</span> · {v.brand} {v.model} {v.year}
-                      </button>
-                    ))}
-                    {filteredVehicles.length > 5 && (
-                      <span className="text-xs text-muted-foreground">+{filteredVehicles.length - 5} — refine a busca ou use a lista acima.</span>
-                    )}
-                  </div>
-                )}
+                <div className="max-h-60 overflow-y-auto overscroll-contain rounded-md border p-1" role="listbox" aria-label="Veículos">
+                  {filteredVehicles.map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      role="option"
+                      aria-selected={v.id === selectedVehicleId}
+                      className={`w-full rounded px-2.5 py-2 text-left text-sm ${v.id === selectedVehicleId ? "bg-primary/10 font-medium text-primary" : "hover:bg-muted"}`}
+                      onClick={() => setSelectedVehicleId(v.id)}
+                    >
+                      <span className="font-medium">{v.plate ?? "Sem placa"}</span> · {v.brand} {v.model} {v.year}
+                    </button>
+                  ))}
+                  {clientVehicles && clientVehicles.length === 0 && (
+                    <div className="px-2 py-1.5 text-xs text-muted-foreground">Este cliente ainda não tem veículo cadastrado.</div>
+                  )}
+                  {(clientVehicles ?? []).length > 0 && filteredVehicles.length === 0 && (
+                    <div className="px-2 py-1.5 text-xs text-muted-foreground">Nenhum veículo deste cliente com &quot;{vehicleSearch}&quot;.</div>
+                  )}
+                  {!clientVehicles && (
+                    <div className="px-2 py-1.5 text-xs text-muted-foreground">{selectedClient ? "Carregando veículos..." : "Escolha o cliente primeiro."}</div>
+                  )}
+                </div>
               </div>
             ) : (
               <>
