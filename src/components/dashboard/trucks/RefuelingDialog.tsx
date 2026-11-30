@@ -169,7 +169,7 @@ export function RefuelingDialog({ truck, onSaved }: { truck: Truck; onSaved: () 
             />
             <div className="grid gap-1.5">
               <Label htmlFor="refuel-km">Km atual *</Label>
-              <Input id="refuel-km" type="number" inputMode="numeric" min="0" value={currentKm} onChange={(e) => setCurrentKm(e.target.value)} />
+              <Input id="refuel-km" type="number" inputMode="numeric" min="0" value={currentKm} onChange={(e) => setCurrentKm(e.target.value)} className="h-12 text-lg font-semibold tabular-nums" />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="refuel-liters">Litros *</Label>
@@ -183,7 +183,7 @@ export function RefuelingDialog({ truck, onSaved }: { truck: Truck; onSaved: () 
               <Label htmlFor="refuel-price">Preço por litro (R$)</Label>
               <Input id="refuel-price" type="number" inputMode="decimal" min="0" step="0.01" value={pricePerLiter} onChange={(e) => setPricePerLiter(e.target.value)} />
             </div>
-            <div className="col-span-2 grid gap-1.5">
+            <div className="grid gap-1.5 sm:col-span-2">
               <Label htmlFor="refuel-notes">Observações</Label>
               <Input id="refuel-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
             </div>

@@ -28,7 +28,7 @@ export function PhotoCaptureField({ id, label, file, onChange, disabled, busy, b
   }, [previewUrl]);
 
   return (
-    <div className="col-span-2 grid gap-1.5">
+    <div className="col-span-full grid gap-1.5">
       <label htmlFor={id} className="text-sm font-medium leading-none">
         {label}
       </label>

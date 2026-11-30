@@ -1006,7 +1006,7 @@ export const api = {
 
   startTruckTrip: (
     truckId: string,
-    payload: { startKm: number; startFuelLevel: string; startCondition?: string; photo?: File | null; appointmentId?: string },
+    payload: { startKm: number; startFuelLevel: string; startCondition?: string; photo?: File | null; appointmentId?: string; previousKm?: number },
     token: string
   ) => {
     const form = new FormData();
@@ -1015,6 +1015,7 @@ export const api = {
     if (payload.startCondition) form.append("startCondition", payload.startCondition);
     if (payload.photo) form.append("photo", payload.photo);
     if (payload.appointmentId) form.append("appointmentId", payload.appointmentId);
+    if (payload.previousKm != null) form.append("previousKm", String(payload.previousKm));
     // warning: km menor que a da última pilotagem — inicia mesmo assim, só avisa.
     return request<{ trip: unknown; warning?: string | null }>(`/api/trucks/${truckId}/trips/start`, { method: "POST", body: form }, token);
   },
@@ -1022,7 +1023,7 @@ export const api = {
   finishTruckTrip: (
     truckId: string,
     tripId: string,
-    payload: { endKm: number; endFuelLevel: string; endCondition?: string; notes?: string; photo: File },
+    payload: { endKm: number; endFuelLevel: string; endCondition?: string; notes?: string; photo: File; startKm?: number },
     token: string
   ) => {
     const form = new FormData();
@@ -1030,6 +1031,7 @@ export const api = {
     form.append("endFuelLevel", payload.endFuelLevel);
     if (payload.endCondition) form.append("endCondition", payload.endCondition);
     if (payload.notes) form.append("notes", payload.notes);
+    if (payload.startKm != null) form.append("startKm", String(payload.startKm));
     form.append("photo", payload.photo);
     return request<{ trip: unknown }>(`/api/trucks/${truckId}/trips/${tripId}/finish`, { method: "PATCH", body: form }, token);
   },

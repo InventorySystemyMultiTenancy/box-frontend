@@ -25,6 +25,12 @@ export function StartTripDialog({ truck, onSaved }: { truck: Truck; onSaved: () 
   const [startCondition, setStartCondition] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [appointmentId, setAppointmentId] = useState("");
+  // Km atual menor que a da última devolução: mostra a km anterior para o motorista
+  // corrigir (pode ter sido digitada errado) e seguir sem bloqueio.
+  const [previousKm, setPreviousKm] = useState("");
+  const lastKm = truck.lastKm ?? null;
+  const kmBelowLast = lastKm != null && startKm !== "" && Number(startKm) < lastKm;
+  const previousKmInvalid = kmBelowLast && (previousKm === "" || Number(previousKm) > Number(startKm));
 
   const { data: myPickups } = useQuery({
     queryKey: ["my-pickups-today"],
@@ -38,6 +44,7 @@ export function StartTripDialog({ truck, onSaved }: { truck: Truck; onSaved: () 
     setStartCondition("");
     setPhoto(null);
     setAppointmentId("");
+    setPreviousKm("");
   }
 
   // Foto do painel é obrigatória — assim que escolhida, já manda pra IA ler o
@@ -83,11 +90,22 @@ export function StartTripDialog({ truck, onSaved }: { truck: Truck; onSaved: () 
       toast.error("Selecione o nível de combustível.");
       return;
     }
+    if (previousKmInvalid) {
+      toast.error("Corrija a km da última devolução para um valor igual ou menor que a km atual.");
+      return;
+    }
     setSaving(true);
     try {
       const { warning } = await api.startTruckTrip(
         truck.id,
-        { startKm: Number(startKm), startFuelLevel, startCondition: startCondition || undefined, photo, appointmentId: appointmentId || undefined },
+        {
+          startKm: Number(startKm),
+          startFuelLevel,
+          startCondition: startCondition || undefined,
+          photo,
+          appointmentId: appointmentId || undefined,
+          previousKm: kmBelowLast && previousKm !== "" ? Number(previousKm) : undefined,
+        },
         token
       );
       toast.success(`Pilotagem do caminhão ${truck.plate} iniciada.`);
@@ -129,13 +147,37 @@ export function StartTripDialog({ truck, onSaved }: { truck: Truck; onSaved: () 
                 inputMode="numeric"
                 min="0"
                 value={startKm}
-                onChange={(e) => setStartKm(e.target.value)}
+                onChange={(e) => {
+                  setStartKm(e.target.value);
+                  if (lastKm != null && e.target.value !== "" && Number(e.target.value) < lastKm && previousKm === "") setPreviousKm(String(lastKm));
+                }}
+                className="h-12 text-lg font-semibold tabular-nums"
               />
+              {lastKm != null && <p className="text-xs text-muted-foreground">Última devolução: {lastKm.toLocaleString("pt-BR")} km</p>}
             </div>
+            {kmBelowLast && (
+              <div className="grid gap-1.5 rounded-md border border-amber-400/60 bg-amber-50 p-3 sm:col-span-2">
+                <Label htmlFor="start-previous-km">Km da última devolução (corrija se foi digitada errado)</Label>
+                <Input
+                  id="start-previous-km"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  value={previousKm}
+                  onChange={(e) => setPreviousKm(e.target.value)}
+                  className="h-12 text-lg font-semibold tabular-nums"
+                />
+                <p className={`text-xs ${previousKmInvalid ? "text-destructive" : "text-muted-foreground"}`}>
+                  {previousKmInvalid
+                    ? `A km atual (${Number(startKm).toLocaleString("pt-BR")}) é menor que a última registrada. Ajuste a km anterior para ${Number(startKm).toLocaleString("pt-BR")} ou menos.`
+                    : "A km anterior será corrigida ao iniciar a pilotagem."}
+                </p>
+              </div>
+            )}
             <div className="grid gap-1.5">
               <Label htmlFor="start-fuel">Combustível *</Label>
               <Select value={startFuelLevel} onValueChange={setStartFuelLevel}>
-                <SelectTrigger id="start-fuel">
+                <SelectTrigger id="start-fuel" className="w-full">
                   <SelectValue placeholder="Selecione..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -147,12 +189,12 @@ export function StartTripDialog({ truck, onSaved }: { truck: Truck; onSaved: () 
                 </SelectContent>
               </Select>
             </div>
-            <div className="col-span-2 grid gap-1.5">
+            <div className="grid sm:col-span-2 gap-1.5">
               <Label htmlFor="start-condition">Estado do caminhão</Label>
               <Input id="start-condition" placeholder="Ex.: sem avarias visíveis" value={startCondition} onChange={(e) => setStartCondition(e.target.value)} />
             </div>
             {myPickups && myPickups.length > 0 && (
-              <div className="col-span-2 grid gap-1.5">
+              <div className="grid sm:col-span-2 gap-1.5">
                 <Label>Vincular a um agendamento de hoje (opcional)</Label>
                 <Select value={appointmentId || "NONE"} onValueChange={(v) => setAppointmentId(v === "NONE" ? "" : v)}>
                   <SelectTrigger><SelectValue placeholder="Nenhum" /></SelectTrigger>

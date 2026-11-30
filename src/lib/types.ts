@@ -1058,6 +1058,8 @@ export interface Truck {
   // Pilotagem em andamento (0 ou 1 item) — vem junto na listagem para saber se o
   // caminhão está disponível sem uma chamada extra por caminhão.
   trips?: TruckTrip[];
+  // Km de devolução da última pilotagem finalizada (para corrigir se foi digitada errado).
+  lastKm?: number | null;
 }
 
 export type TruckTripStatus = "IN_PROGRESS" | "COMPLETED";

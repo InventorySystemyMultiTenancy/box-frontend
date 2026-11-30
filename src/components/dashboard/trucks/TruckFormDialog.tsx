@@ -109,7 +109,7 @@ export function TruckFormDialog({ truck, trigger, onSaved }: TruckFormDialogProp
               <Label htmlFor="model">Modelo</Label>
               <Input id="model" value={form.model} onChange={(e) => set("model", e.target.value)} />
             </div>
-            <div className="col-span-2 grid gap-1.5">
+            <div className="grid gap-1.5 sm:col-span-2">
               <Label>Funcionário responsável</Label>
               <Select value={assignedEmployeeId || "NONE"} onValueChange={(v) => setAssignedEmployeeId(v === "NONE" ? "" : v)}>
                 <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
@@ -121,7 +121,7 @@ export function TruckFormDialog({ truck, trigger, onSaved }: TruckFormDialogProp
                 </SelectContent>
               </Select>
             </div>
-            <div className="col-span-2 grid gap-1.5">
+            <div className="grid gap-1.5 sm:col-span-2">
               <Label htmlFor="notes">Observações</Label>
               <Input id="notes" value={form.notes} onChange={(e) => set("notes", e.target.value)} />
             </div>
