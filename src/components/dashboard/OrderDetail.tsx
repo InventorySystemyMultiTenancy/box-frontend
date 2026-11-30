@@ -711,7 +711,7 @@ export default function OrderDetail({
       )
       .join("");
     const printedAt = new Date().toLocaleString("pt-BR");
-    const vehicle = `${order.vehicle.brand} ${order.vehicle.model} ${order.vehicle.year}`;
+    const vehicle = [order.vehicle.brand, order.vehicle.model, order.vehicle.year].filter(Boolean).join(" ");
     // Na mesma aba (diálogo de impressão / salvar como PDF) — ver printHtml.
     printHtml(`
       <!doctype html>

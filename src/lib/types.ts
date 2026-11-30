@@ -106,7 +106,7 @@ export interface Vehicle {
   id: string;
   brand: string;
   model: string;
-  year: number;
+  year?: number | null;
   engine?: string | null;
   plate?: string | null;
   chassi?: string | null;
@@ -218,7 +218,7 @@ export interface PublicServiceOrder {
   vehicle: {
     brand: string;
     model: string;
-    year: number;
+    year?: number | null;
     plate?: string | null;
     mileage: number;
     ownerName?: string | null;
@@ -976,7 +976,7 @@ export interface DashboardReport {
 
 // Histórico de veículo
 export interface VehicleHistory {
-  vehicle: { id: string; brand: string; model: string; year: number; plate?: string | null; mileage: number; owner: { id: string; name: string; phone?: string | null } };
+  vehicle: { id: string; brand: string; model: string; year?: number | null; plate?: string | null; mileage: number; owner: { id: string; name: string; phone?: string | null } };
   serviceOrders: ClientServiceOrderSummary[];
   totalSpent: number;
   lastServiceAt?: string | null;
@@ -985,7 +985,7 @@ export interface VehicleHistory {
 }
 
 export interface RevisionAlert {
-  vehicle: { id: string; brand: string; model: string; year: number; plate?: string | null };
+  vehicle: { id: string; brand: string; model: string; year?: number | null; plate?: string | null };
   owner: { id: string; name: string; phone?: string | null };
   lastServiceAt: string;
   monthsSinceLastService: number;

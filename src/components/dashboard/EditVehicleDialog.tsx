@@ -30,7 +30,7 @@ function toForm(vehicle: Vehicle): VehicleForm {
   return {
     brand: vehicle.brand,
     model: vehicle.model,
-    year: String(vehicle.year),
+    year: vehicle.year != null ? String(vehicle.year) : "",
     plate: vehicle.plate ?? "",
     mileage: String(vehicle.mileage ?? 0),
     color: vehicle.color ?? "",
@@ -90,8 +90,9 @@ export function EditVehicleDialog({
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!token) return;
-    const year = Number(form.year);
-    if (!form.brand.trim() || !form.model.trim() || !Number.isInteger(year) || year < 1950 || year > 2100) {
+    // Ano é opcional; se preenchido, precisa ser um ano válido.
+    const year = form.year.trim() ? Number(form.year) : null;
+    if (!form.brand.trim() || !form.model.trim() || (year != null && (!Number.isInteger(year) || year < 1950 || year > 2100))) {
       toast.error("Informe marca, modelo e um ano válido.");
       return;
     }
@@ -158,8 +159,8 @@ export function EditVehicleDialog({
               <Input id="ev-model" required value={form.model} onChange={(e) => set("model", e.target.value)} />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="ev-year">Ano *</Label>
-              <Input id="ev-year" type="number" min="1950" max="2100" required value={form.year} onChange={(e) => set("year", e.target.value)} />
+              <Label htmlFor="ev-year">Ano</Label>
+              <Input id="ev-year" type="number" min="1950" max="2100" placeholder="Opcional" value={form.year} onChange={(e) => set("year", e.target.value)} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="ev-plate">Placa</Label>

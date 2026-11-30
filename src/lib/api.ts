@@ -435,7 +435,7 @@ export const api = {
 
   createQuoteRequest: (
     payload: {
-      vehicle: { brand: string; model: string; year: number; engine?: string; plate?: string; mileage?: number };
+      vehicle: { brand: string; model: string; year?: number | null; engine?: string; plate?: string; mileage?: number };
       problemKey?: string;
       problemName?: string;
       problemDescription: string;
@@ -1146,7 +1146,7 @@ export interface ExistingVehicle {
   id: string;
   brand: string;
   model: string;
-  year: number;
+  year: number | null;
   plate: string | null;
   color: string | null;
   mileage: number;

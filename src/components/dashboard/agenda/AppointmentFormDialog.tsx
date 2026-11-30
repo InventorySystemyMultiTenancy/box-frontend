@@ -108,7 +108,7 @@ export function AppointmentFormDialog({ trigger, onSaved, defaultStartAt, appoin
       toast.error("Selecione o motorista responsável.");
       return;
     }
-    if (vehicleMode === "new" && (!newVehicle.brand.trim() || !newVehicle.model.trim() || !newVehicle.year)) {
+    if (vehicleMode === "new" && (!newVehicle.brand.trim() || !newVehicle.model.trim())) {
       toast.error("Informe marca, modelo e ano do veículo.");
       return;
     }
@@ -122,7 +122,7 @@ export function AppointmentFormDialog({ trigger, onSaved, defaultStartAt, appoin
           {
             brand: newVehicle.brand,
             model: newVehicle.model,
-            year: Number(newVehicle.year),
+            year: newVehicle.year ? Number(newVehicle.year) : null,
             plate: newVehicle.plate || undefined,
             mileage: Number(newVehicle.mileage) || 0,
             ownerId,
@@ -257,7 +257,7 @@ export function AppointmentFormDialog({ trigger, onSaved, defaultStartAt, appoin
               <div className="grid grid-cols-2 gap-2">
                 <Input placeholder="Marca *" value={newVehicle.brand} onChange={(e) => setNewVehicle((p) => ({ ...p, brand: e.target.value }))} />
                 <Input placeholder="Modelo *" value={newVehicle.model} onChange={(e) => setNewVehicle((p) => ({ ...p, model: e.target.value }))} />
-                <Input placeholder="Ano *" type="number" value={newVehicle.year} onChange={(e) => setNewVehicle((p) => ({ ...p, year: e.target.value }))} />
+                <Input placeholder="Ano (opcional)" type="number" value={newVehicle.year} onChange={(e) => setNewVehicle((p) => ({ ...p, year: e.target.value }))} />
                 <Input placeholder="Placa" value={newVehicle.plate} onChange={(e) => setNewVehicle((p) => ({ ...p, plate: e.target.value }))} />
               </div>
             )}

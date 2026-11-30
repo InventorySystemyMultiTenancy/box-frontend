@@ -360,7 +360,7 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
       toast.error("Selecione um veículo.");
       return;
     }
-    if (vehicleMode === "new" && (!newVehicle.brand.trim() || !newVehicle.model.trim() || !newVehicle.year)) {
+    if (vehicleMode === "new" && (!newVehicle.brand.trim() || !newVehicle.model.trim())) {
       toast.error("Informe marca, modelo e ano do veículo.");
       return;
     }
@@ -389,7 +389,7 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
           {
             brand: newVehicle.brand,
             model: newVehicle.model,
-            year: Number(newVehicle.year),
+            year: newVehicle.year ? Number(newVehicle.year) : null,
             plate: newVehicle.plate || undefined,
             mileage: Number(newVehicle.mileage) || 0,
             color: newVehicle.color || undefined,
@@ -653,7 +653,7 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Input placeholder="Marca *" value={newVehicle.brand} onChange={(e) => setNewVehicle((p) => ({ ...p, brand: e.target.value }))} />
                   <Input placeholder="Modelo *" value={newVehicle.model} onChange={(e) => setNewVehicle((p) => ({ ...p, model: e.target.value }))} />
-                  <Input placeholder="Ano *" type="number" value={newVehicle.year} onChange={(e) => setNewVehicle((p) => ({ ...p, year: e.target.value }))} />
+                  <Input placeholder="Ano (opcional)" type="number" value={newVehicle.year} onChange={(e) => setNewVehicle((p) => ({ ...p, year: e.target.value }))} />
                   <Input
                     placeholder="Placa"
                     value={newVehicle.plate}

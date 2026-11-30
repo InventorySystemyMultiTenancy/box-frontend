@@ -49,7 +49,7 @@ export default function RequestQuoteForm({ onCreated }: { onCreated: () => void 
           vehicle: {
             brand: form.brand,
             model: form.model,
-            year: Number(form.year),
+            year: form.year ? Number(form.year) : null,
             engine: form.engine || undefined,
             plate: form.plate || undefined,
             mileage: form.mileage ? Number(form.mileage) : undefined,
@@ -89,7 +89,7 @@ export default function RequestQuoteForm({ onCreated }: { onCreated: () => void 
             max="2100"
             value={form.year}
             onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))}
-            required
+            placeholder="Opcional"
           />
         </label>
         <label>
