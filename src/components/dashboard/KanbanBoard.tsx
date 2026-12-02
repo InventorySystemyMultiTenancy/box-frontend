@@ -202,15 +202,15 @@ export default function KanbanBoard({ orders, selectedOrderId, onSelect, onStatu
     const order = orders.find((o) => o.id === orderId);
     if (!order || order.status === status || !token) return;
 
-    if (status === "READY_FOR_PICKUP") {
-      toast.error("Para marcar como pronto para retirada, finalize a OS na ficha do veículo.");
-      return;
-    }
-
     try {
+      // Soltar em "Pronto para retirada" = finalizar (cobrança pendente + aviso no WhatsApp).
       await api.updateOrderStatus(orderId, status, token);
       onStatusChanged(orderId, status);
-      toast.success(`${order.code} movido para "${STATUS_LABELS[status]}".`);
+      toast.success(
+        status === "READY_FOR_PICKUP"
+          ? `${order.code} finalizado — pronto para retirada. Aviso enviado no WhatsApp.`
+          : `${order.code} movido para "${STATUS_LABELS[status]}".`
+      );
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Não foi possível mover a ordem de serviço.");
     }

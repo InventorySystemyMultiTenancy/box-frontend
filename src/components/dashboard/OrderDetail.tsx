@@ -353,7 +353,13 @@ export default function OrderDetail({
         };
       });
       if (event) setJustArrivedId(event.id);
-      if (nextStatus === "FINISHED" && isAdmin) toast.success("Projeto finalizado — o valor já está pendente em Financeiro > Contas a receber.");
+      if (nextStatus === "READY_FOR_PICKUP") {
+        toast.success(
+          isAdmin
+            ? "Projeto finalizado e pronto para retirada — aviso enviado no WhatsApp e valor pendente em Financeiro > Contas a receber."
+            : "Projeto finalizado e pronto para retirada — aviso enviado no WhatsApp."
+        );
+      }
       setAdvancePhoto(null);
       setAdvanceNote("");
       setNotifyPrompt(true);
@@ -364,23 +370,6 @@ export default function OrderDetail({
     }
   }
 
-  // Botão "Finalizar projeto" (dentro da box de avançar etapa) — valida no clique em
-  // vez de simplesmente ficar desabilitado, para o mecânico/admin saber por que não
-  // pode finalizar ainda.
-  function handleFinalizeClick() {
-    if (blockedForPickup) {
-      setAdvanceMessage(
-        `Ainda há ${unresolvedParts.length} problema${unresolvedParts.length > 1 ? "s" : ""} não resolvido${unresolvedParts.length > 1 ? "s" : ""} — resolva antes de finalizar.`
-      );
-      return;
-    }
-    if (!hasResolvedProblem) {
-      setAdvanceMessage("Nenhum problema identificado e resolvido ainda — registre e conclua ao menos um para finalizar.");
-      return;
-    }
-    setAdvanceMessage(null);
-    setFinalizing(true);
-  }
 
   async function resolvePart(partId: string) {
     if (!token || !order) return;
@@ -944,7 +933,7 @@ export default function OrderDetail({
   // concluídas), não um simples avanço.
   const activeStatusIndex = ACTIVE_SERVICE_ORDER_STATUSES.indexOf(order.status as (typeof ACTIVE_SERVICE_ORDER_STATUSES)[number]);
   const nextStatus: ServiceOrderStatus | null =
-    activeStatusIndex >= 0 && activeStatusIndex < ACTIVE_SERVICE_ORDER_STATUSES.length - 2
+    activeStatusIndex >= 0 && activeStatusIndex < ACTIVE_SERVICE_ORDER_STATUSES.length - 1
       ? ACTIVE_SERVICE_ORDER_STATUSES[activeStatusIndex + 1]
       : null;
 
@@ -1323,7 +1312,8 @@ export default function OrderDetail({
               {nextStatus && (
                 <>
                   <p>
-                    Etapa atual: <strong>{STATUS_LABELS[order.status]}</strong>. Próxima etapa: <strong>{STATUS_LABELS[nextStatus]}</strong>.
+                    Etapa atual: <strong>{STATUS_LABELS[order.status]}</strong>. Próxima etapa:{" "}
+                    <strong>{nextStatus === "READY_FOR_PICKUP" ? "Finalizado (vai direto para pronto para retirada e avisa no WhatsApp)" : STATUS_LABELS[nextStatus]}</strong>.
                   </p>
                   <label className={styles.fullField} style={{ display: "block", marginBottom: "0.8rem" }}>
                     Foto desta etapa (opcional)
@@ -1345,19 +1335,11 @@ export default function OrderDetail({
               <div className={styles.approvalActions}>
                 {nextStatus && (
                   <button className={styles.btnApprove} disabled={advanceBusy} onClick={() => advanceStage(nextStatus)}>
-                    {advanceBusy ? "Avançando..." : `Avançar para "${STATUS_LABELS[nextStatus]}"`}
+                    {advanceBusy
+                      ? "Avançando..."
+                      : `Avançar para "${nextStatus === "READY_FOR_PICKUP" ? STATUS_LABELS.FINISHED : STATUS_LABELS[nextStatus]}"`}
                   </button>
                 )}
-                {canFinalize &&
-                  (isAdmin ? (
-                    <button className={styles.btnApprove} disabled={finalizing} onClick={handleFinalizeClick}>
-                      {finalizing ? "Preencha a entrega abaixo, junto ao modelo do veículo" : "Finalizar projeto"}
-                    </button>
-                  ) : (
-                    <button className={styles.btnApprove} type="button" disabled>
-                      Aguardando admin liberar retirada
-                    </button>
-                  ))}
                 {whatsAppLink ? (
                   <a className={styles.btnApprove} href={whatsAppLink} target="_blank" rel="noreferrer" onClick={() => setNotifyPrompt(false)}>
                     Avisar cliente (WhatsApp)

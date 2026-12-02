@@ -26,7 +26,8 @@ export const ACTIVE_SERVICE_ORDER_STATUSES = [
   "DIAGNOSIS_DONE",
   "IN_PROGRESS",
   "TESTING",
-  "FINISHED",
+  // "Finalizado" não é mais uma etapa separada: o botão "Finalizado" leva direto para
+  // "Pronto para retirada" (o backend finaliza, cobra, gera o PDF e avisa no WhatsApp).
   "READY_FOR_PICKUP",
 ] as const;
 
