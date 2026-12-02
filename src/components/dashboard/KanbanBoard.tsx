@@ -280,9 +280,10 @@ export default function KanbanBoard({ orders, selectedOrderId, onSelect, onStatu
 
   return (
     <div className="min-w-0">
-      {/* Grid responsivo: quantas colunas couberem (mín. 240px cada) por linha; o que
-          não couber quebra para a linha de baixo — nunca precisa rolar para o lado. */}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
+      {/* Colunas responsivas: quantas couberem (mín. 220px cada) por linha e todas crescem
+          para ocupar a largura inteira — inclusive a última linha, sem deixar buraco. Nunca
+          precisa rolar para o lado. */}
+      <div className="flex flex-wrap gap-3">
         {columns.map(({ status, orders: colOrders }) => {
           const theme = STATUS_THEME[status];
           const ColumnIcon = theme.icon;
@@ -293,7 +294,7 @@ export default function KanbanBoard({ orders, selectedOrderId, onSelect, onStatu
                 columnRefs.current.set(status, el);
               }}
               data-status={status}
-              className={`flex min-w-0 flex-col rounded-lg border border-t-4 bg-card shadow-sm ${theme.border} ${
+              className={`flex min-w-0 grow basis-[220px] flex-col rounded-lg border border-t-4 bg-card shadow-sm ${theme.border} ${
                 dragOverStatus === status ? "ring-2 ring-primary" : ""
               }`}
             >
