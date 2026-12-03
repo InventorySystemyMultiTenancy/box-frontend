@@ -264,6 +264,8 @@ export interface PublicServiceOrder {
 }
 
 export interface ServiceOrder {
+  // Projeto de guincho (form simplificado): aba "Guinchos" e destaque laranja nos projetos.
+  isTow?: boolean;
   id: string;
   code: string;
   // SS (solicitação de serviço) — opcional, informado na abertura do projeto.

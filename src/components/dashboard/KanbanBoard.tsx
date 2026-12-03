@@ -24,6 +24,7 @@ import {
   ServiceOrder,
   ServiceOrderStatus,
 } from "@/lib/types";
+import { TOW_CARD_CLASS, TowBadge } from "@/components/dashboard/TowBadge";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -378,9 +379,9 @@ export default function KanbanBoard({ orders, selectedOrderId, onSelect, onStatu
                         onSelect(order.id);
                         setExpandedStatus(null);
                       }}
-                      className={`rounded-md border bg-background p-2.5 text-left text-sm shadow-sm hover:border-primary/50 ${
-                        order.id === selectedOrderId ? "border-primary ring-1 ring-primary" : ""
-                      }`}
+                      className={`rounded-md border p-2.5 text-left text-sm shadow-sm hover:border-primary/50 ${
+                        order.isTow ? TOW_CARD_CLASS : "bg-background"
+                      } ${order.id === selectedOrderId ? "border-primary ring-1 ring-primary" : ""}`}
                     >
                       <div className="flex items-center gap-2">
                         <span className={`flex size-7 shrink-0 items-center justify-center rounded-full ${theme.iconWrap}`}>
@@ -389,6 +390,7 @@ export default function KanbanBoard({ orders, selectedOrderId, onSelect, onStatu
                         <span className="min-w-0 flex-1 truncate font-medium">
                           {order.vehicle.brand} {order.vehicle.model}
                         </span>
+                        {order.isTow && <TowBadge />}
                         {order.priority && order.priority !== "NORMAL" && (
                           <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${PRIORITY_CLASSES[order.priority]}`}>
                             {PRIORITY_LABELS[order.priority]}
@@ -453,9 +455,9 @@ function OrderCard({ order, status, theme, selected, dragging, onPointerDown, on
           onSelect();
         }
       }}
-      className={`cursor-grab select-none rounded-md border bg-background p-2.5 text-left text-sm shadow-sm transition-opacity hover:border-primary/50 active:cursor-grabbing ${
-        selected ? "border-primary ring-1 ring-primary" : ""
-      } ${dragging ? "opacity-40" : ""}`}
+      className={`cursor-grab select-none rounded-md border p-2.5 text-left text-sm shadow-sm transition-opacity hover:border-primary/50 active:cursor-grabbing ${
+        order.isTow ? TOW_CARD_CLASS : "bg-background"
+      } ${selected ? "border-primary ring-1 ring-primary" : ""} ${dragging ? "opacity-40" : ""}`}
     >
       <div className="flex items-center gap-2">
         <span className={`flex size-7 shrink-0 items-center justify-center rounded-full ${theme.iconWrap}`}>
@@ -464,6 +466,7 @@ function OrderCard({ order, status, theme, selected, dragging, onPointerDown, on
         <span className="min-w-0 flex-1 truncate font-medium">
           {order.vehicle.brand} {order.vehicle.model}
         </span>
+        {order.isTow && <TowBadge />}
         {order.priority && order.priority !== "NORMAL" && (
           <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${PRIORITY_CLASSES[order.priority]}`}>
             {PRIORITY_LABELS[order.priority]}

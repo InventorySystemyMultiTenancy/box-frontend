@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ExternalLink, Sparkles } from "lucide-react";
+import { ExternalLink, Sparkles, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -89,6 +89,9 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
     lastOrder: { code: string; status: string; createdAt: string; archivedAt: string | null } | null;
   } | null>(null);
 
+  // Guincho: form bem mais simples (cliente + marca e modelo); o projeto vai também para a
+  // aba "Guinchos" e aparece em laranja nos projetos. Segue o fluxo normal de etapas.
+  const [isTow, setIsTow] = useState(false);
   const [priority, setPriority] = useState<ServiceOrderPriority>("NORMAL");
   // SS (solicitação de serviço) — opcional, letras e números.
   const [ssNumber, setSsNumber] = useState("");
@@ -118,6 +121,7 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
     includeAiProblems,
     plateResult,
     existing,
+    isTow,
     priority,
     ssNumber,
     insurance,
@@ -148,6 +152,7 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
         setIncludeAiProblems(text.includeAiProblems ?? true);
         setPlateResult(text.plateResult ?? null);
         setExisting(text.existing ?? null);
+        setIsTow(text.isTow ?? false);
         setPriority(text.priority ?? "NORMAL");
         setSsNumber(text.ssNumber ?? "");
         setInsurance({ ...EMPTY_INSURANCE, ...text.insurance });
@@ -218,6 +223,7 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
     setIncludeAiProblems(true);
     setPlateResult(null);
     setExisting(null);
+    setIsTow(false);
     setPriority("NORMAL");
     setSsNumber("");
     setInsurance(EMPTY_INSURANCE);
@@ -347,7 +353,7 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
       toast.error(String(insuranceCheck.error));
       return;
     }
-    if (existing) return createProject(existing.vehicle.id);
+    if (existing && !isTow) return createProject(existing.vehicle.id);
     if (clientMode === "existing" && !selectedClientId) {
       toast.error("Selecione um cliente.");
       return;
@@ -356,12 +362,12 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
       toast.error("Informe o nome do novo cliente.");
       return;
     }
-    if (vehicleMode === "existing" && !selectedVehicleId) {
+    if (!isTow && vehicleMode === "existing" && !selectedVehicleId) {
       toast.error("Selecione um veículo.");
       return;
     }
-    if (vehicleMode === "new" && (!newVehicle.brand.trim() || !newVehicle.model.trim())) {
-      toast.error("Informe marca, modelo e ano do veículo.");
+    if ((isTow || vehicleMode === "new") && (!newVehicle.brand.trim() || !newVehicle.model.trim())) {
+      toast.error("Informe marca e modelo do veículo.");
       return;
     }
 
@@ -382,7 +388,11 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
       }
 
       let vehicleId: string;
-      if (vehicleMode === "existing") {
+      if (isTow) {
+        // Guincho: só marca e modelo (sem placa, ano e km).
+        const { vehicle } = await api.createVehicle({ brand: newVehicle.brand.trim(), model: newVehicle.model.trim(), ownerId }, token);
+        vehicleId = (vehicle as Vehicle).id;
+      } else if (vehicleMode === "existing") {
         vehicleId = selectedVehicleId;
       } else {
         const { vehicle } = await api.createVehicle(
@@ -421,10 +431,13 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
     }
     if (!alreadyCreating) setCreating(true);
     try {
-      const { order } = await api.createServiceOrder({ vehicleId, priority, ssNumber: ssNumber.trim() || undefined, ...insuranceData }, token);
+      const { order } = await api.createServiceOrder(
+        isTow ? { vehicleId, priority, isTow: true } : { vehicleId, priority, ssNumber: ssNumber.trim() || undefined, ...insuranceData },
+        token
+      );
       const orderId = (order as { id: string }).id;
 
-      if (damagePhotos.length > 0 || damageVideos.length > 0) {
+      if (!isTow && (damagePhotos.length > 0 || damageVideos.length > 0)) {
         // Comprimidas e em lotes — projeto já foi criado, então falha nas fotos não trava
         // nada: dá para reenviar pelo quadro "Fotos do checklist de entrada" do projeto.
         const { failed } = await uploadDamageMediaInBatches(orderId, [...damagePhotos, ...damageVideos], token);
@@ -433,7 +446,7 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
         }
       }
 
-      const signature = await checkinSignatureRef.current?.toBlob();
+      const signature = isTow ? null : await checkinSignatureRef.current?.toBlob();
       if (signature) {
         try {
           await api.uploadSignature(orderId, "CHECKIN", signature, token);
@@ -442,7 +455,7 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
         }
       }
 
-      if (includeAiProblems && aiResult && aiResult.visibleProblems.length > 0) {
+      if (!isTow && includeAiProblems && aiResult && aiResult.visibleProblems.length > 0) {
         for (const problem of aiResult.visibleProblems) {
           try {
             await api.createProblem(
@@ -493,7 +506,42 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
         )}
 
         <div className="grid gap-5">
-          {existing ? (
+          {/* Guincho: deixa o form só com cliente, marca/modelo e prioridade. */}
+          <section className="grid gap-2">
+            <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Tipo de projeto</Label>
+            <div className="inline-flex w-fit rounded-md border p-0.5 text-sm" role="radiogroup" aria-label="Tipo de projeto">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!isTow}
+                className={`rounded px-3 py-1 ${!isTow ? "bg-primary text-primary-foreground" : ""}`}
+                onClick={() => setIsTow(false)}
+              >
+                Projeto normal
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isTow}
+                className={`flex items-center gap-1.5 rounded px-3 py-1 ${isTow ? "bg-orange-500 text-white" : ""}`}
+                onClick={() => {
+                  setIsTow(true);
+                  setExisting(null);
+                  setVehicleMode("new");
+                }}
+              >
+                <Truck className="size-4" />
+                Guincho
+              </button>
+            </div>
+            {isTow && (
+              <p className="text-xs text-muted-foreground">
+                Projeto de guincho: só cliente, marca e modelo. Ele aparece em laranja nos projetos e também na aba &quot;Guinchos&quot;.
+              </p>
+            )}
+          </section>
+
+          {existing && !isTow ? (
             <section className="grid gap-2 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm dark:border-emerald-800 dark:bg-emerald-950/40">
               <strong className="text-emerald-700 dark:text-emerald-300">Veículo já cadastrado!</strong>
               <div>
@@ -574,6 +622,7 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
           {/* Veículo */}
           <section className="grid gap-2">
             <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Veículo</Label>
+            {!isTow && (
             <div className="inline-flex w-fit rounded-md border p-0.5 text-sm">
               <button type="button" className={`rounded px-3 py-1 ${vehicleMode === "new" ? "bg-primary text-primary-foreground" : ""}`} onClick={() => setVehicleMode("new")}>
                 Novo veículo
@@ -587,8 +636,14 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
                 Veículo já cadastrado
               </button>
             </div>
+            )}
 
-            {vehicleMode === "existing" ? (
+            {isTow ? (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Input placeholder="Marca *" value={newVehicle.brand} onChange={(e) => setNewVehicle((p) => ({ ...p, brand: e.target.value }))} />
+                <Input placeholder="Modelo *" value={newVehicle.model} onChange={(e) => setNewVehicle((p) => ({ ...p, model: e.target.value }))} />
+              </div>
+            ) : vehicleMode === "existing" ? (
               <div className="grid gap-2">
                 {(clientVehicles ?? []).length > 1 && (
                   <Input
@@ -697,6 +752,8 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
             </Select>
           </section>
 
+          {!isTow && (
+          <>
           {/* SS */}
           <section className="grid gap-2">
             <Label htmlFor="new-project-ss" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">SS (opcional)</Label>
@@ -708,7 +765,11 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
             <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Seguro do veículo</Label>
             <InsuranceFields value={insurance} onChange={setInsurance} idPrefix="new-project" />
           </section>
+          </>
+          )}
 
+          {!isTow && (
+          <>
           {/* Checklist de fotos de avaria pré-existente */}
           <section className="grid gap-2">
             <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -816,6 +877,8 @@ export function NewProjectDialog({ trigger, onCreated }: { trigger: React.ReactN
               onImage={setSignatureImage}
             />
           </section>
+          </>
+          )}
         </div>
 
         <DialogFooter className="gap-2">

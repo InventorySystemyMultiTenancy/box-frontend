@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { X } from "lucide-react";
+import { TowBadge } from "@/components/dashboard/TowBadge";
 import styles from "./dashboard.module.css";
 import { bankAccountLabel } from "@/lib/bank-accounts";
 
@@ -961,6 +962,7 @@ export default function OrderDetail({
         <div>
           <h1>
             {order.vehicle.brand} {order.vehicle.model} {order.vehicle.year}
+            {order.isTow && <TowBadge className="ml-2 align-middle text-xs" />}
             {order.vehicle.engine ? ` · ${order.vehicle.engine}` : ""}
             {order.vehicle.plate ? ` · ${order.vehicle.plate}` : ""}
           </h1>

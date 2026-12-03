@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { ALL_PAGE_SIZE, LIST_PAGE_SIZE, ShowMoreButton, useVisibleItems } from "@/components/ui/show-more";
 import { Plus, ClipboardList, CheckCircle2, AlertTriangle, Wrench, Car, ArrowLeft, Archive, Search } from "lucide-react";
 import { matchesSearch } from "@/lib/utils";
+import { TOW_ROW_STYLE, TowBadge } from "@/components/dashboard/TowBadge";
 import styles from "./dashboard.module.css";
 
 function orderSearchFields(order: ServiceOrder): (string | null | undefined)[] {
@@ -69,7 +70,9 @@ export default function MechanicProjectsPanel() {
   const searchParams = useSearchParams();
   const [orders, setOrders] = useState<ServiceOrder[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(searchParams.get("order"));
-  const [view, setView] = useState<"kanban" | "list">("kanban");
+  // "Guinchos": só os projetos de guincho (que também continuam no kanban e na lista).
+  const [view, setView] = useState<"kanban" | "list" | "tow">("kanban");
+  const [towSearch, setTowSearch] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [archivedOrders, setArchivedOrders] = useState<ServiceOrder[] | null>(null);
   const [loadingArchived, setLoadingArchived] = useState(false);
@@ -170,6 +173,11 @@ export default function MechanicProjectsPanel() {
   const filteredArchivedOrders = archivedOrders ?? [];
   // Lista (não o kanban, que precisa de todos para as colunas): desenha 10 por vez.
   const listOrders = useVisibleItems(filteredListOrders, listSearch);
+  const towOrders = useMemo(
+    () => sortedActiveOrders.filter((o) => o.isTow && matchesSearch(towSearch, orderSearchFields(o))),
+    [sortedActiveOrders, towSearch]
+  );
+  const towCount = orders.filter((o) => o.isTow).length;
 
   if (selectedOrderId) {
     return (
@@ -284,6 +292,13 @@ export default function MechanicProjectsPanel() {
             >
               Lista
             </button>
+            <button
+              type="button"
+              className={`rounded px-3 py-1 ${view === "tow" ? "bg-orange-500 text-white" : "text-muted-foreground"}`}
+              onClick={() => setView("tow")}
+            >
+              Guinchos{towCount > 0 ? ` (${towCount})` : ""}
+            </button>
           </div>
           <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={toggleArchived}>
             <Archive className="size-4" />
@@ -294,7 +309,45 @@ export default function MechanicProjectsPanel() {
 
       {user?.role === "ADMIN" && <HomeKpis />}
 
-      {orders.length === 0 ? (
+      {view === "tow" ? (
+        <>
+          <div className="relative mb-3 max-w-sm">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Buscar guincho por carro, código ou cliente..."
+              className="pl-8"
+              value={towSearch}
+              onChange={(e) => setTowSearch(e.target.value)}
+            />
+          </div>
+          {towOrders.length === 0 && (
+            <p className={styles.tlSub}>{towSearch.trim() ? "Nenhum guincho encontrado para essa busca." : "Nenhum projeto de guincho em andamento."}</p>
+          )}
+          <div className={styles.ordersList}>
+            {towOrders.map((order) => (
+              <button key={order.id} className={styles.orderRow} style={TOW_ROW_STYLE} onClick={() => setSelectedOrderId(order.id)}>
+                <div className={styles.orderRowInfo}>
+                  <strong>
+                    {order.vehicle.brand} {order.vehicle.model}
+                    {order.vehicle.plate ? ` · ${order.vehicle.plate}` : ""}
+                  </strong>
+                  <span>
+                    {order.code}
+                    {order.vehicle.owner?.name ? ` · ${order.vehicle.owner.name}` : ""}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <TowBadge />
+                  <span className={`${styles.badge} ${styles[`tone-${STATUS_TONE[order.status]}`]}`}>
+                    <i className={styles.dot} />
+                    {STATUS_LABELS[order.status]}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : orders.length === 0 ? (
         <p className={styles.tlSub}>Nenhuma ordem de serviço cadastrada ainda.</p>
       ) : view === "kanban" ? (
         <KanbanBoard
@@ -322,7 +375,7 @@ export default function MechanicProjectsPanel() {
               <button
                 key={order.id}
                 className={styles.orderRow}
-                style={{ background: PRIORITY_BG[priority], borderLeft: `4px solid ${PRIORITY_BORDER[priority]}` }}
+                style={order.isTow ? TOW_ROW_STYLE : { background: PRIORITY_BG[priority], borderLeft: `4px solid ${PRIORITY_BORDER[priority]}` }}
                 onClick={() => setSelectedOrderId(order.id)}
               >
                 <div className={styles.orderRowInfo}>
@@ -333,6 +386,7 @@ export default function MechanicProjectsPanel() {
                   <span>{order.code}{order.ssNumber ? ` · SS ${order.ssNumber}` : ""}</span>
                 </div>
                 <div className="flex items-center gap-2">
+                  {order.isTow && <TowBadge />}
                   {priority !== "NORMAL" && (
                     <span
                       className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
