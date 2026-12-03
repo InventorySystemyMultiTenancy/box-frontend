@@ -134,14 +134,15 @@ export default function ReceivablesPanel() {
     }
   }
 
-  async function handleCancel(receivable: AccountReceivable) {
-    if (!token || !confirm(`Cancelar "${receivable.description}"?`)) return;
+  async function handleDelete(receivable: AccountReceivable) {
+    const paidNote = receivable.status === "RECEIVED" ? "\n\nEsta conta já foi recebida — o recebimento também sai do caixa e dos totais." : "";
+    if (!token || !confirm(`Excluir "${receivable.description}"? Não dá para desfazer.${paidNote}`)) return;
     try {
-      await api.cancelReceivable(receivable.id, token);
-      toast.success("Conta cancelada.");
+      await api.deleteReceivable(receivable.id, token);
+      toast.success("Conta excluída.");
       refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Não foi possível cancelar.");
+      toast.error(err instanceof ApiError ? err.message : "Não foi possível excluir.");
     }
   }
 
@@ -346,11 +347,11 @@ export default function ReceivablesPanel() {
                 </TableCell>
                 <TableCell><Badge variant={STATUS_VARIANTS[receivable.status]}>{STATUS_LABELS[receivable.status]}</Badge></TableCell>
                 <TableCell>
-                  {canManage && (receivable.status === "PENDING" || receivable.status === "OVERDUE") && (
+                  {canManage && (
                     <div className="flex justify-end gap-2">
-                      <ReceiveDialog receivable={receivable} onSaved={refetch} />
-                      <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleCancel(receivable)}>
-                        Cancelar
+                      {(receivable.status === "PENDING" || receivable.status === "OVERDUE") && <ReceiveDialog receivable={receivable} onSaved={refetch} />}
+                      <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(receivable)}>
+                        Excluir
                       </Button>
                     </div>
                   )}

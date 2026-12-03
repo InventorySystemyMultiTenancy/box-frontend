@@ -604,6 +604,9 @@ export const api = {
   cancelPayable: (id: string, token: string) =>
     request<{ payable: unknown }>(`/api/finance/payables/${id}/cancel`, { method: "POST" }, token),
 
+  // Exclusão definitiva (também de conta já paga).
+  deletePayable: (id: string, token: string) => request<void>(`/api/finance/payables/${id}`, { method: "DELETE" }, token),
+
   updatePayable: (id: string, payload: Record<string, unknown>, token: string) =>
     request<{ payable: unknown }>(`/api/finance/payables/${id}`, { method: "PATCH", body: JSON.stringify(payload) }, token),
 
@@ -635,6 +638,9 @@ export const api = {
 
   cancelReceivable: (id: string, token: string) =>
     request<{ receivable: unknown }>(`/api/finance/receivables/${id}/cancel`, { method: "POST" }, token),
+
+  // Exclusão definitiva (também de conta já recebida).
+  deleteReceivable: (id: string, token: string) => request<void>(`/api/finance/receivables/${id}`, { method: "DELETE" }, token),
 
   updateReceivable: (id: string, payload: Record<string, unknown>, token: string) =>
     request<{ receivable: unknown }>(`/api/finance/receivables/${id}`, { method: "PATCH", body: JSON.stringify(payload) }, token),

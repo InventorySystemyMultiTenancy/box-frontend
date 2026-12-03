@@ -190,14 +190,15 @@ function PayablesList() {
     }
   }
 
-  async function handleCancel(payable: AccountPayable) {
-    if (!token || !confirm(`Cancelar "${payable.description}"?`)) return;
+  async function handleDelete(payable: AccountPayable) {
+    const paidNote = payable.status === "PAID" ? "\n\nEsta conta já foi paga — o pagamento também sai do caixa e dos totais." : "";
+    if (!token || !confirm(`Excluir "${payable.description}"? Não dá para desfazer.${paidNote}`)) return;
     try {
-      await api.cancelPayable(payable.id, token);
-      toast.success("Conta cancelada.");
+      await api.deletePayable(payable.id, token);
+      toast.success("Conta excluída.");
       refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Não foi possível cancelar.");
+      toast.error(err instanceof ApiError ? err.message : "Não foi possível excluir.");
     }
   }
 
@@ -456,11 +457,11 @@ function PayablesList() {
                   )}
                 </TableCell>
                 <TableCell>
-                  {canManage && isOpen(payable) && (
+                  {canManage && (
                     <div className="flex justify-end gap-2">
-                      <PayDialog payable={payable} onSaved={refetch} />
-                      <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleCancel(payable)}>
-                        Cancelar
+                      {isOpen(payable) && <PayDialog payable={payable} onSaved={refetch} />}
+                      <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(payable)}>
+                        Excluir
                       </Button>
                     </div>
                   )}
