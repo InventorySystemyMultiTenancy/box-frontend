@@ -33,6 +33,7 @@ import styles from "./dashboard.module.css";
 import { bankAccountLabel } from "@/lib/bank-accounts";
 
 
+import { decimalInput, usageUnitCost } from "@/lib/decimal-input";
 
 /** Painel completo de uma ordem de serviço — status, timeline, aprovação e esquema do
  * veículo. Usado tanto na área do cliente quanto no projeto selecionado pelo mecânico. */
@@ -89,9 +90,11 @@ export default function OrderDetail({
     laborValue: "",
     files: [] as File[],
   });
-  const [priceForm, setPriceForm] = useState({ laborValue: "", inventoryPartId: "", quantity: "1" });
+  const [priceForm, setPriceForm] = useState({ laborValue: "", inventoryPartId: "", quantity: "1", unitCost: "" });
   // Peças do problema novo — várias de uma vez, cada uma com quantidade (removíveis).
-  const [problemUsages, setProblemUsages] = useState([{ inventoryPartId: "", quantity: "1" }]);
+  // unitCost: preço unitário só deste problema — vem do cadastro ao escolher a peça e pode ser
+  // editado ali mesmo (a mesma peça nem sempre sai pelo mesmo valor).
+  const [problemUsages, setProblemUsages] = useState([{ inventoryPartId: "", quantity: "1", unitCost: "" }]);
   const [inventoryParts, setInventoryParts] = useState<InventoryPart[]>([]);
   const [newPartOpen, setNewPartOpen] = useState(false);
   const [newPartForm, setNewPartForm] = useState({ name: "", unitCost: "" });
@@ -240,6 +243,12 @@ export default function OrderDetail({
     [token, order]
   );
 
+  // Preço do cadastro da peça, como texto para o campo editável da linha.
+  function inventoryPartPrice(id: string) {
+    const cost = inventoryParts.find((part) => part.id === id)?.unitCost;
+    return cost != null ? String(cost) : "";
+  }
+
   async function createProblem(e: React.FormEvent) {
     e.preventDefault();
     if (!token || !order) return;
@@ -256,7 +265,11 @@ export default function OrderDetail({
           files: problemForm.files,
           partUsages: problemUsages
             .filter((u) => u.inventoryPartId)
-            .map((u) => ({ inventoryPartId: u.inventoryPartId, quantity: Math.max(1, Math.floor(Number(u.quantity) || 1)) })),
+            .map((u) => ({
+              inventoryPartId: u.inventoryPartId,
+              quantity: Math.max(1, Math.floor(Number(u.quantity) || 1)),
+              ...usageUnitCost(u.unitCost),
+            })),
         },
         token
       );
@@ -278,7 +291,7 @@ export default function OrderDetail({
       });
       setJustArrivedId(event.id);
       setProblemForm({ service: "", description: "", wearLevel: "", laborValue: "", files: [] });
-      setProblemUsages([{ inventoryPartId: "", quantity: "1" }]);
+      setProblemUsages([{ inventoryPartId: "", quantity: "1", unitCost: "" }]);
       setProblemMessage(
         (part.aiSpots?.length ?? 0) > 0
           ? "Diagnóstico cadastrado. A IA marcou os pontos no modelo do veículo."
@@ -315,8 +328,9 @@ export default function OrderDetail({
       // Peça recém-cadastrada entra na lista (na linha vazia, se houver).
       setProblemUsages((prev) => {
         const empty = prev.findIndex((u) => !u.inventoryPartId);
-        if (empty >= 0) return prev.map((u, i) => (i === empty ? { ...u, inventoryPartId: part.id } : u));
-        return [...prev, { inventoryPartId: part.id, quantity: "1" }];
+        const unitCost = part.unitCost != null ? String(part.unitCost) : "";
+        if (empty >= 0) return prev.map((u, i) => (i === empty ? { ...u, inventoryPartId: part.id, unitCost } : u));
+        return [...prev, { inventoryPartId: part.id, quantity: "1", unitCost }];
       });
       setNewPartForm({ name: "", unitCost: "" });
       setNewPartOpen(false);
@@ -522,7 +536,7 @@ export default function OrderDetail({
   }
 
   const updateProblemDetails = useCallback(
-    async (approvalId: string, data: { note?: string; partUsages: { inventoryPartId: string; quantity: number }[]; files: File[] }) => {
+    async (approvalId: string, data: { note?: string; partUsages: { inventoryPartId: string; quantity: number; unitCost?: number }[]; files: File[] }) => {
       if (!token || !order) return;
       const result = await api.updateProblemDetails(order.id, approvalId, data, token);
       const approval = result.approval as Approval;
@@ -574,7 +588,7 @@ export default function OrderDetail({
   const priceProblem = useCallback(
     async (
       approvalId: string,
-      data: { name?: string; description?: string; axle?: string | null; side?: string | null; laborValue: number; partUsages: { inventoryPartId: string; quantity: number }[] }
+      data: { name?: string; description?: string; axle?: string | null; side?: string | null; laborValue: number; partUsages: { inventoryPartId: string; quantity: number; unitCost?: number }[] }
     ) => {
       if (!token || !order) return;
       const result = await api.priceProblem(order.id, approvalId, data, token);
@@ -807,7 +821,7 @@ export default function OrderDetail({
     e.preventDefault();
     if (!token || !order || !pendingApproval) return;
     const usage = priceForm.inventoryPartId
-      ? [{ inventoryPartId: priceForm.inventoryPartId, quantity: Number(priceForm.quantity) || 1 }]
+      ? [{ inventoryPartId: priceForm.inventoryPartId, quantity: Number(priceForm.quantity) || 1, ...usageUnitCost(priceForm.unitCost) }]
       : [];
     const result = await api.priceProblem(
       order.id,
@@ -833,7 +847,7 @@ export default function OrderDetail({
       };
     });
     setJustArrivedId(event.id);
-    setPriceForm({ laborValue: "", inventoryPartId: "", quantity: "1" });
+    setPriceForm({ laborValue: "", inventoryPartId: "", quantity: "1", unitCost: "" });
   }
 
   if (fetchError) return <div className={styles.empty}>{fetchError}</div>;
@@ -1222,11 +1236,10 @@ export default function OrderDetail({
                   <label>
                     Valor extra
                     <input
-                      type="number"
-                      min="0"
-                      step="0.01"
+                      type="text"
+                      inputMode="decimal"
                       value={finalizeForm.extraValue}
-                      onChange={(e) => setFinalizeForm((prev) => ({ ...prev, extraValue: e.target.value }))}
+                      onChange={(e) => setFinalizeForm((prev) => ({ ...prev, extraValue: decimalInput(e.target.value) }))}
                     />
                   </label>
                   <label className={styles.fullField}>
@@ -1401,11 +1414,10 @@ export default function OrderDetail({
                     <label>
                       Mão de obra
                       <input
-                        type="number"
-                        min="0"
-                        step="0.01"
+                        type="text"
+                        inputMode="decimal"
                         value={problemForm.laborValue}
-                        onChange={(e) => setProblemForm((prev) => ({ ...prev, laborValue: e.target.value }))}
+                        onChange={(e) => setProblemForm((prev) => ({ ...prev, laborValue: decimalInput(e.target.value) }))}
                       />
                     </label>
                     {/* Várias peças no mesmo problema — cada linha com quantidade e "×" para tirar. */}
@@ -1420,7 +1432,9 @@ export default function OrderDetail({
                             style={{ flex: "1 1 12rem", minWidth: 0 }}
                             value={usage.inventoryPartId}
                             onChange={(e) =>
-                              setProblemUsages((prev) => prev.map((u, i) => (i === index ? { ...u, inventoryPartId: e.target.value } : u)))
+                              setProblemUsages((prev) =>
+                                prev.map((u, i) => (i === index ? { ...u, inventoryPartId: e.target.value, unitCost: inventoryPartPrice(e.target.value) } : u))
+                              )
                             }
                           >
                             <option value="">Nenhuma peça</option>
@@ -1438,12 +1452,26 @@ export default function OrderDetail({
                             value={usage.quantity}
                             onChange={(e) => setProblemUsages((prev) => prev.map((u, i) => (i === index ? { ...u, quantity: e.target.value } : u)))}
                           />
+                          {usage.inventoryPartId && (
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              aria-label={`Preço unitário da peça ${index + 1}`}
+                              title="Preço unitário (R$) só deste serviço"
+                              placeholder="R$ 0,00"
+                              style={{ width: "7rem" }}
+                              value={usage.unitCost}
+                              onChange={(e) =>
+                                setProblemUsages((prev) => prev.map((u, i) => (i === index ? { ...u, unitCost: decimalInput(e.target.value) } : u)))
+                              }
+                            />
+                          )}
                           <button
                             type="button"
                             className={styles.btnReject}
                             aria-label={`Remover peça ${index + 1}`}
                             onClick={() =>
-                              setProblemUsages((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : [{ inventoryPartId: "", quantity: "1" }]))
+                              setProblemUsages((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : [{ inventoryPartId: "", quantity: "1", unitCost: "" }]))
                             }
                           >
                             ×
@@ -1454,7 +1482,7 @@ export default function OrderDetail({
                         type="button"
                         className={styles.linkButton}
                         style={{ justifySelf: "start" }}
-                        onClick={() => setProblemUsages((prev) => [...prev, { inventoryPartId: "", quantity: "1" }])}
+                        onClick={() => setProblemUsages((prev) => [...prev, { inventoryPartId: "", quantity: "1", unitCost: "" }])}
                       >
                         + Adicionar outra peça
                       </button>
@@ -1481,11 +1509,10 @@ export default function OrderDetail({
                         <label>
                           Preço (R$)
                           <input
-                            type="number"
-                            min="0"
-                            step="0.01"
+                            type="text"
+                            inputMode="decimal"
                             value={newPartForm.unitCost}
-                            onChange={(e) => setNewPartForm((prev) => ({ ...prev, unitCost: e.target.value }))}
+                            onChange={(e) => setNewPartForm((prev) => ({ ...prev, unitCost: decimalInput(e.target.value) }))}
                           />
                         </label>
                         {newPartError && <div className={styles.formMessage}>{newPartError}</div>}
@@ -1527,17 +1554,19 @@ export default function OrderDetail({
                 <label>
                   Mão de obra
                   <input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={priceForm.laborValue}
-                    onChange={(e) => setPriceForm((prev) => ({ ...prev, laborValue: e.target.value }))}
+                    onChange={(e) => setPriceForm((prev) => ({ ...prev, laborValue: decimalInput(e.target.value) }))}
                     required
                   />
                 </label>
                 <label>
                   Peça utilizada
-                  <select value={priceForm.inventoryPartId} onChange={(e) => setPriceForm((prev) => ({ ...prev, inventoryPartId: e.target.value }))}>
+                  <select
+                    value={priceForm.inventoryPartId}
+                    onChange={(e) => setPriceForm((prev) => ({ ...prev, inventoryPartId: e.target.value, unitCost: inventoryPartPrice(e.target.value) }))}
+                  >
                     <option value="">Nenhuma peça</option>
                     {inventoryParts.filter((part) => part.active).map((part) => (
                       <option key={part.id} value={part.id}>
@@ -1555,6 +1584,18 @@ export default function OrderDetail({
                     onChange={(e) => setPriceForm((prev) => ({ ...prev, quantity: e.target.value }))}
                   />
                 </label>
+                {priceForm.inventoryPartId && (
+                  <label>
+                    Preço unitário da peça (R$)
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="0,00"
+                      value={priceForm.unitCost}
+                      onChange={(e) => setPriceForm((prev) => ({ ...prev, unitCost: decimalInput(e.target.value) }))}
+                    />
+                  </label>
+                )}
                 <button className={styles.actionButton} type="submit">
                   Enviar orçamento ao cliente
                 </button>

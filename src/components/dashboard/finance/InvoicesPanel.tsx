@@ -23,6 +23,7 @@ import { prepareImageForAi, UnsupportedImageError } from "@/lib/image-compress";
 import type { BankAccount, Client, ExpenseClassifications, Invoice, InvoiceStatus, InvoiceType } from "@/lib/types";
 import { categoriesForGroup } from "@/lib/utils";
 import { bankAccountLabel } from "@/lib/bank-accounts";
+import { decimalInput } from "@/lib/decimal-input";
 
 // "Em andamento" = mesma definição usada em MechanicProjectsPanel — qualquer OS que
 // ainda não chegou em FINISHED/READY_FOR_PICKUP.
@@ -626,15 +627,15 @@ function InvoiceFormDialog({ trigger, onSaved }: { trigger: React.ReactNode; onS
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="grid gap-1.5">
                 <Label htmlFor="inv-amount">Valor total *</Label>
-                <Input id="inv-amount" type="number" min="0" step="0.01" required value={form.totalAmount} onChange={(e) => set("totalAmount", e.target.value)} />
+                <Input id="inv-amount" type="text" inputMode="decimal" required value={form.totalAmount} onChange={(e) => set("totalAmount", decimalInput(e.target.value))} />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="inv-discount">Desconto</Label>
-                <Input id="inv-discount" type="number" min="0" step="0.01" value={form.discountAmount} onChange={(e) => set("discountAmount", e.target.value)} />
+                <Input id="inv-discount" type="text" inputMode="decimal" value={form.discountAmount} onChange={(e) => set("discountAmount", decimalInput(e.target.value))} />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="inv-tax">Impostos</Label>
-                <Input id="inv-tax" type="number" min="0" step="0.01" value={form.taxAmount} onChange={(e) => set("taxAmount", e.target.value)} />
+                <Input id="inv-tax" type="text" inputMode="decimal" value={form.taxAmount} onChange={(e) => set("taxAmount", decimalInput(e.target.value))} />
               </div>
             </div>
 

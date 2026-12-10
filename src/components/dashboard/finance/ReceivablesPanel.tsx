@@ -22,6 +22,7 @@ import { api, ApiError } from "@/lib/api";
 import { settlementDateParam, todayInputValue, toLocalDateInput } from "@/lib/dates";
 import { RECEIVABLE_PAYER_LABELS, receivablePayerLabel, type AccountReceivable, type BankAccount, type Client, type ReceivableStatus } from "@/lib/types";
 import { bankAccountLabel } from "@/lib/bank-accounts";
+import { decimalInput } from "@/lib/decimal-input";
 
 const STATUS_LABELS: Record<ReceivableStatus, string> = { PENDING: "Pendente", RECEIVED: "Recebido", OVERDUE: "Vencido", CANCELLED: "Cancelado" };
 // Coluna "Data": quando a OS foi finalizada e a conta entrou em Contas a receber.
@@ -531,7 +532,7 @@ function ReceivableFormDialog({ trigger, onSaved }: { trigger: React.ReactNode; 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="grid gap-1.5">
               <Label htmlFor="r-amount">Valor *</Label>
-              <Input id="r-amount" type="number" min="0" step="0.01" required value={form.amount} onChange={(e) => set("amount", e.target.value)} />
+              <Input id="r-amount" type="text" inputMode="decimal" required value={form.amount} onChange={(e) => set("amount", decimalInput(e.target.value))} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="r-due">Vencimento *</Label>
@@ -657,25 +658,24 @@ function ReceiveDialog({ receivable, onSaved }: { receivable: AccountReceivable;
               <Label htmlFor={`discount-${receivable.id}`}>Desconto (R$)</Label>
               <Input
                 id={`discount-${receivable.id}`}
-                type="number"
-                min="0"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
                 max={receivable.amount}
                 placeholder="0,00"
                 value={discount}
-                onChange={(e) => changeDiscount(e.target.value)}
+                onChange={(e) => changeDiscount(decimalInput(e.target.value))}
               />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor={`received-amount-${receivable.id}`}>Valor recebido *</Label>
               <Input
                 id={`received-amount-${receivable.id}`}
-                type="number"
+                type="text"
+                inputMode="decimal"
                 min="0.01"
-                step="0.01"
                 required
                 value={receivedAmount}
-                onChange={(e) => changeReceivedAmount(e.target.value)}
+                onChange={(e) => changeReceivedAmount(decimalInput(e.target.value))}
               />
             </div>
           </div>

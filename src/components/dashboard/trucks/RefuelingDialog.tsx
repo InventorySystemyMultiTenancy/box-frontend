@@ -12,6 +12,7 @@ import { useAuth } from "@/lib/auth-context";
 import { api, ApiError } from "@/lib/api";
 import { compressImage } from "@/lib/image-compress";
 import type { RecognizedFuelPump, RecognizedTruckPanel, Truck } from "@/lib/types";
+import { decimalInput } from "@/lib/decimal-input";
 
 export function RefuelingDialog({ truck, onSaved }: { truck: Truck; onSaved: () => void }) {
   const { token } = useAuth();
@@ -173,15 +174,15 @@ export function RefuelingDialog({ truck, onSaved }: { truck: Truck; onSaved: () 
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="refuel-liters">Litros *</Label>
-              <Input id="refuel-liters" type="number" inputMode="decimal" min="0" step="0.01" value={liters} onChange={(e) => setLiters(e.target.value)} />
+              <Input id="refuel-liters" type="text" inputMode="decimal" value={liters} onChange={(e) => setLiters(decimalInput(e.target.value))} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="refuel-amount">Valor pago (R$) *</Label>
-              <Input id="refuel-amount" type="number" inputMode="decimal" min="0" step="0.01" value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} />
+              <Input id="refuel-amount" type="text" inputMode="decimal" value={amountPaid} onChange={(e) => setAmountPaid(decimalInput(e.target.value))} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="refuel-price">Preço por litro (R$)</Label>
-              <Input id="refuel-price" type="number" inputMode="decimal" min="0" step="0.01" value={pricePerLiter} onChange={(e) => setPricePerLiter(e.target.value)} />
+              <Input id="refuel-price" type="text" inputMode="decimal" value={pricePerLiter} onChange={(e) => setPricePerLiter(decimalInput(e.target.value))} />
             </div>
             <div className="grid gap-1.5 sm:col-span-2">
               <Label htmlFor="refuel-notes">Observações</Label>

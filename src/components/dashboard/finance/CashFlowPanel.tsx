@@ -18,6 +18,7 @@ import { api, ApiError } from "@/lib/api";
 import type { AccountPayable, AccountReceivable, CashFlow, DRE, FinancialEntry } from "@/lib/types";
 import { openPrintableReport, escapeHtml, formatCurrencyBRL } from "@/lib/printable-report";
 import { toLocalDateInput } from "@/lib/dates";
+import { decimalInput } from "@/lib/decimal-input";
 
 function firstDayOfMonth() {
   const d = new Date();
@@ -440,7 +441,7 @@ function ReceivableForm({
         </div>
         <div className="grid gap-1.5">
           <Label>Valor</Label>
-          <Input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          <Input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(decimalInput(e.target.value))} required />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -455,7 +456,7 @@ function ReceivableForm({
       </div>
       <div className="grid gap-1.5">
         <Label>Valor recebido</Label>
-        <Input type="number" min="0" step="0.01" value={receivedAmount} onChange={(e) => setReceivedAmount(e.target.value)} />
+        <Input type="text" inputMode="decimal" value={receivedAmount} onChange={(e) => setReceivedAmount(decimalInput(e.target.value))} />
       </div>
       <DialogFooter>
         <Button type="submit" disabled={saving}>{saving ? "Salvando..." : "Salvar"}</Button>
@@ -514,7 +515,7 @@ function PayableForm({
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5">
           <Label>Valor</Label>
-          <Input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          <Input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(decimalInput(e.target.value))} required />
         </div>
         <div className="grid gap-1.5">
           <Label>Vencimento</Label>
@@ -524,7 +525,7 @@ function PayableForm({
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5">
           <Label>Valor pago</Label>
-          <Input type="number" min="0" step="0.01" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} />
+          <Input type="text" inputMode="decimal" value={paidAmount} onChange={(e) => setPaidAmount(decimalInput(e.target.value))} />
         </div>
         <div className="grid gap-1.5">
           <Label>Data do pagamento</Label>
@@ -588,7 +589,7 @@ function EntryForm({
         </div>
         <div className="grid gap-1.5">
           <Label>Valor</Label>
-          <Input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          <Input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(decimalInput(e.target.value))} required />
         </div>
       </div>
       <div className="grid gap-1.5">

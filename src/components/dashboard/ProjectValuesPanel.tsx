@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api";
 import { projectValues } from "@/lib/order-values";
 import { PART_STATUS_LABELS, type Approval, type VehiclePart } from "@/lib/types";
 import styles from "./dashboard.module.css";
+import { decimalInput } from "@/lib/decimal-input";
 
 const brl = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -93,13 +94,12 @@ export default function ProjectValuesPanel({
                 <label htmlFor={`labor-${approval.id}`}>Mão de obra (R$)</label>
                 <input
                   id={`labor-${approval.id}`}
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   autoFocus
                   className="h-8 w-32 rounded-md border bg-transparent px-2"
                   value={editing.value}
-                  onChange={(e) => setEditing({ id: approval.id, value: e.target.value })}
+                  onChange={(e) => setEditing({ id: approval.id, value: decimalInput(e.target.value) })}
                 />
                 <button type="submit" className={styles.actionButton} disabled={saving}>
                   {saving ? "Salvando..." : "Salvar"}

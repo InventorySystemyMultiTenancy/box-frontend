@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { useAuth } from "@/lib/auth-context";
 import { api, ApiError } from "@/lib/api";
 import type { Supplier, InventoryPart, Store } from "@/lib/types";
+import { decimalInput } from "@/lib/decimal-input";
 
 interface ItemRow {
   inventoryPartId: string;
@@ -193,12 +194,11 @@ export function PurchaseOrderFormDialog({ trigger, onSaved, defaultSupplierId, d
                 </div>
                 <div className="grid w-24 gap-1.5 sm:w-28">
                   <Input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     placeholder="Custo un."
                     value={row.unitCost}
-                    onChange={(e) => updateItem(index, { unitCost: e.target.value })}
+                    onChange={(e) => updateItem(index, { unitCost: decimalInput(e.target.value) })}
                   />
                 </div>
                 <Button type="button" variant="outline" size="icon" className="shrink-0" onClick={() => removeRow(index)} disabled={items.length === 1}>

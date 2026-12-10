@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/auth-context";
 import { ShowMoreButton, useShowMore } from "@/components/ui/show-more";
 import { api, ApiError } from "@/lib/api";
 import type { Client, CounterSale, InventoryPart, Store } from "@/lib/types";
+import { decimalInput } from "@/lib/decimal-input";
 
 interface ItemRow {
   inventoryPartId: string;
@@ -202,7 +203,7 @@ export default function PdvPage() {
                       <Input type="number" min="1" placeholder="Qtd" value={row.quantity} onChange={(e) => updateItem(index, { quantity: e.target.value })} />
                     </div>
                     <div className="grid w-24 gap-1.5 sm:w-28">
-                      <Input type="number" min="0" step="0.01" placeholder="Preço un." value={row.unitPrice} onChange={(e) => updateItem(index, { unitPrice: e.target.value })} />
+                      <Input type="text" inputMode="decimal" placeholder="Preço un." value={row.unitPrice} onChange={(e) => updateItem(index, { unitPrice: decimalInput(e.target.value) })} />
                     </div>
                     <Button type="button" variant="outline" size="icon" className="shrink-0" onClick={() => removeRow(index)} disabled={items.length === 1}>
                       <Trash2 className="size-4" />

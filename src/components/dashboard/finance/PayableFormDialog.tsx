@@ -19,6 +19,7 @@ import { PayableInvoiceDialog, type PayableInvoiceDetails, type PayableInvoiceRe
 import type { BankAccount, ExpenseClassifications, Store, Supplier } from "@/lib/types";
 import { categoriesForGroup } from "@/lib/utils";
 import { bankAccountLabel } from "@/lib/bank-accounts";
+import { decimalInput } from "@/lib/decimal-input";
 
 // Mesmo layout do "Cadastrar contas a Pagar" que a oficina já usava: cabeçalho com nota,
 // fornecedor e classificação da despesa, e "Condições de pagamento" com as duplicatas
@@ -341,7 +342,7 @@ export function PayableFormDialog({ trigger, onSaved }: { trigger: React.ReactNo
 
               <div className="grid gap-1.5 sm:col-span-2">
                 <Label htmlFor="ap-total">Valor N.F.</Label>
-                <Input id="ap-total" type="number" min="0" step="0.01" value={header.totalAmount} onChange={(e) => setH("totalAmount", e.target.value)} />
+                <Input id="ap-total" type="text" inputMode="decimal" value={header.totalAmount} onChange={(e) => setH("totalAmount", decimalInput(e.target.value))} />
               </div>
               <div className="grid gap-1.5 sm:col-span-4">
                 <Label htmlFor="ap-notes">Observação</Label>
@@ -393,11 +394,10 @@ export function PayableFormDialog({ trigger, onSaved }: { trigger: React.ReactNo
                   <Label htmlFor="ap-dup-value">Valor</Label>
                   <Input
                     id="ap-dup-value"
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={dup.amount}
-                    onChange={(e) => setDup((d) => ({ ...d, amount: e.target.value }))}
+                    onChange={(e) => setDup((d) => ({ ...d, amount: decimalInput(e.target.value) }))}
                     placeholder={remaining > 0 ? remaining.toFixed(2) : ""}
                   />
                 </div>

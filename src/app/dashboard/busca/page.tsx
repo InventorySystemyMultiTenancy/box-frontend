@@ -23,6 +23,7 @@ import {
   InsuranceCompany,
 } from "@/lib/types";
 import { displayEmail } from "@/lib/utils";
+import { projectDateLabel } from "@/lib/project-date";
 
 const ROLE_LABELS: Record<string, string> = { CUSTOMER: "Cliente", MECHANIC: "Mecânico", ADMIN: "Admin" };
 
@@ -248,6 +249,7 @@ export default function BuscaGlobalPage() {
                       <strong>{order.vehicle.brand} {order.vehicle.model}</strong>{" "}
                       <span className="font-mono text-xs text-muted-foreground">{order.code}{order.ssNumber ? ` · SS ${order.ssNumber}` : ""}</span>
                       {order.vehicle.plate && <span className="text-muted-foreground"> · {order.vehicle.plate}</span>}
+                      <span className="text-muted-foreground"> · {projectDateLabel(order)}</span>
                     </span>
                     <Badge variant="outline">{STATUS_LABELS[order.status]}</Badge>
                   </Link>
@@ -310,6 +312,12 @@ export default function BuscaGlobalPage() {
                       <strong>{v.brand} {v.model}</strong>
                       {v.plate && <span className="font-mono text-xs text-muted-foreground"> · {v.plate}</span>}
                       {v.owner && <span className="text-muted-foreground"> · {v.owner.name}</span>}
+                      {/* Projetos do veículo, com a data de cada um. */}
+                      {(v.serviceOrders ?? []).length > 0 && (
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {(v.serviceOrders ?? []).map((o) => `${o.code} (${projectDateLabel(o)})`).join(" · ")}
+                        </span>
+                      )}
                     </span>
                   </Link>
                 ))}

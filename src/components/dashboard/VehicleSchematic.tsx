@@ -14,6 +14,7 @@ import {
 import { API_URL } from "@/lib/api";
 import { Approval, DIAGNOSIS_PART_KEY, DiagnosisSpot, InventoryPart, PART_STATUS_LABELS, PART_STATUS_TONE, VehiclePart } from "@/lib/types";
 import styles from "./dashboard.module.css";
+import { decimalInput } from "@/lib/decimal-input";
 
 const HOTSPOT_POSITIONS: Record<string, { x: number; y: number }> = {
   motor: { x: 150, y: 92 },
@@ -121,7 +122,7 @@ function NewPartInlineForm({
           </label>
           <label>
             Preço (R$)
-            <input type="number" min="0" step="0.01" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} />
+            <input type="text" inputMode="decimal" value={unitCost} onChange={(e) => setUnitCost(decimalInput(e.target.value))} />
           </label>
           {error && <div className={styles.formMessage}>{error}</div>}
           <button type="button" className={styles.actionButton} disabled={busy} onClick={save}>
@@ -234,11 +235,11 @@ export default function VehicleSchematic({
   onCreatePart?: (data: { name: string; unitCost: string }) => Promise<InventoryPart>;
   onPriceProblem?: (
     approvalId: string,
-    data: { name?: string; description?: string; axle?: string | null; side?: string | null; laborValue: number; partUsages: { inventoryPartId: string; quantity: number }[] }
+    data: { name?: string; description?: string; axle?: string | null; side?: string | null; laborValue: number; partUsages: { inventoryPartId: string; quantity: number; unitCost?: number }[] }
   ) => Promise<void>;
   onUpdateProblem?: (
     approvalId: string,
-    data: { note?: string; partUsages: { inventoryPartId: string; quantity: number }[]; files: File[] }
+    data: { note?: string; partUsages: { inventoryPartId: string; quantity: number; unitCost?: number }[]; files: File[] }
   ) => Promise<void>;
   // Diagnóstico único: edita serviço/descrição (a IA refaz os pontos).
   onEditDiagnosis?: (approvalId: string, data: { service: string; description: string }) => Promise<void>;
@@ -263,7 +264,12 @@ export default function VehicleSchematic({
     active ? approval.partId === active.id || approval.media.some((media) => activeMediaIds.has(media.id)) : false
   );
 
-  type UsageRow = { inventoryPartId: string; quantity: string };
+  // unitCost: preço unitário só deste problema (vem do cadastro ao escolher a peça, editável).
+  type UsageRow = { inventoryPartId: string; quantity: string; unitCost: string };
+  const partPrice = (id: string) => {
+    const cost = inventoryParts.find((part) => part.id === id)?.unitCost;
+    return cost != null ? String(cost) : "";
+  };
 
   const [editingPrice, setEditingPrice] = useState(false);
   const [pricingBusy, setPricingBusy] = useState(false);
@@ -324,7 +330,11 @@ export default function VehicleSchematic({
     setEditingPrice(false);
     setPriceLaborValue(activeApproval?.laborValue != null ? String(activeApproval.laborValue) : "");
     setPriceUsages(
-      activeApproval?.partUsages?.map((usage) => ({ inventoryPartId: usage.inventoryPart.id, quantity: String(usage.quantity) })) ?? []
+      activeApproval?.partUsages?.map((usage) => ({
+        inventoryPartId: usage.inventoryPart.id,
+        quantity: String(usage.quantity),
+        unitCost: usage.unitCostSnapshot != null ? String(usage.unitCostSnapshot) : "",
+      })) ?? []
     );
     if (active) {
       const position = currentPosition(active);
@@ -341,7 +351,7 @@ export default function VehicleSchematic({
   }, [activeApproval?.id]);
 
   function addUsageRow(setter: React.Dispatch<React.SetStateAction<UsageRow[]>>) {
-    setter((prev) => [...prev, { inventoryPartId: "", quantity: "1" }]);
+    setter((prev) => [...prev, { inventoryPartId: "", quantity: "1", unitCost: "" }]);
   }
   function updateUsageRow(
     setter: React.Dispatch<React.SetStateAction<UsageRow[]>>,
@@ -349,7 +359,16 @@ export default function VehicleSchematic({
     field: keyof UsageRow,
     value: string
   ) {
-    setter((prev) => prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
+    setter((prev) =>
+      prev.map((row, i) =>
+        i !== index
+          ? row
+          : field === "inventoryPartId"
+            ? // Trocou a peça: o preço volta a ser o do cadastro (e continua editável).
+              { ...row, inventoryPartId: value, unitCost: partPrice(value) }
+            : { ...row, [field]: value }
+      )
+    );
   }
   function removeUsageRow(setter: React.Dispatch<React.SetStateAction<UsageRow[]>>, index: number) {
     setter((prev) => prev.filter((_, i) => i !== index));
@@ -357,7 +376,14 @@ export default function VehicleSchematic({
   function usagesToPayload(rows: UsageRow[]) {
     return rows
       .filter((row) => row.inventoryPartId)
-      .map((row) => ({ inventoryPartId: row.inventoryPartId, quantity: Number(row.quantity) || 1 }));
+      .map((row) => {
+        const unitCost = row.unitCost.trim() ? Number(row.unitCost) : NaN;
+        return {
+          inventoryPartId: row.inventoryPartId,
+          quantity: Number(row.quantity) || 1,
+          ...(canViewPrices && Number.isFinite(unitCost) && unitCost >= 0 ? { unitCost } : {}),
+        };
+      });
   }
 
   async function savePrice(e: React.FormEvent) {
@@ -736,11 +762,10 @@ export default function VehicleSchematic({
                       <label>
                         Mão de obra
                         <input
-                          type="number"
-                          min="0"
-                          step="0.01"
+                          type="text"
+                          inputMode="decimal"
                           value={priceLaborValue}
-                          onChange={(e) => setPriceLaborValue(e.target.value)}
+                          onChange={(e) => setPriceLaborValue(decimalInput(e.target.value))}
                           required
                         />
                       </label>
@@ -770,6 +795,18 @@ export default function VehicleSchematic({
                               onChange={(e) => updateUsageRow(setPriceUsages, index, "quantity", e.target.value)}
                             />
                           </label>
+                          {canViewPrices && row.inventoryPartId && (
+                            <label>
+                              Preço unitário (R$)
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                placeholder="0,00"
+                                value={row.unitCost}
+                                onChange={(e) => updateUsageRow(setPriceUsages, index, "unitCost", decimalInput(e.target.value))}
+                              />
+                            </label>
+                          )}
                           <button type="button" className={styles.btnReject} onClick={() => removeUsageRow(setPriceUsages, index)}>
                             Remover peça
                           </button>
@@ -781,7 +818,7 @@ export default function VehicleSchematic({
                       {onCreatePart && (
                         <NewPartInlineForm
                           onCreatePart={onCreatePart}
-                          onCreated={(part) => setPriceUsages((prev) => [...prev, { inventoryPartId: part.id, quantity: "1" }])}
+                          onCreated={(part) => setPriceUsages((prev) => [...prev, { inventoryPartId: part.id, quantity: "1", unitCost: part.unitCost != null ? String(part.unitCost) : "" }])}
                         />
                       )}
                       <button className={styles.actionButton} type="submit" disabled={pricingBusy}>
@@ -829,6 +866,18 @@ export default function VehicleSchematic({
                               onChange={(e) => updateUsageRow(setDetailUsages, index, "quantity", e.target.value)}
                             />
                           </label>
+                          {canViewPrices && row.inventoryPartId && (
+                            <label>
+                              Preço unitário (R$)
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                placeholder="0,00"
+                                value={row.unitCost}
+                                onChange={(e) => updateUsageRow(setDetailUsages, index, "unitCost", decimalInput(e.target.value))}
+                              />
+                            </label>
+                          )}
                           <button type="button" className={styles.btnReject} onClick={() => removeUsageRow(setDetailUsages, index)}>
                             Remover peça
                           </button>
@@ -840,7 +889,7 @@ export default function VehicleSchematic({
                       {onCreatePart && (
                         <NewPartInlineForm
                           onCreatePart={onCreatePart}
-                          onCreated={(part) => setDetailUsages((prev) => [...prev, { inventoryPartId: part.id, quantity: "1" }])}
+                          onCreated={(part) => setDetailUsages((prev) => [...prev, { inventoryPartId: part.id, quantity: "1", unitCost: part.unitCost != null ? String(part.unitCost) : "" }])}
                         />
                       )}
                       <label className={styles.fullField}>

@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { useAuth } from "@/lib/auth-context";
 import { api, ApiError } from "@/lib/api";
 import type { BankAccount } from "@/lib/types";
+import { decimalInput } from "@/lib/decimal-input";
 
 export default function BankAccountsPanel() {
   const { token, hasPermission } = useAuth();
@@ -149,7 +150,7 @@ function BankAccountFormDialog({ trigger, onSaved }: { trigger: React.ReactNode;
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="bank-initial">Saldo inicial</Label>
-            <Input id="bank-initial" type="number" step="0.01" value={form.initialBalance} onChange={(e) => set("initialBalance", e.target.value)} />
+            <Input id="bank-initial" type="text" inputMode="decimal" value={form.initialBalance} onChange={(e) => set("initialBalance", decimalInput(e.target.value))} />
           </div>
           <DialogFooter>
             <Button type="submit" disabled={saving}>

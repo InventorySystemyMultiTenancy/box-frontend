@@ -227,7 +227,7 @@ export const api = {
       wearLevel?: string;
       estimatedValue?: string;
       laborValue?: string;
-      partUsages?: { inventoryPartId: string; quantity: number }[];
+      partUsages?: { inventoryPartId: string; quantity: number; unitCost?: number }[];
       // Freio/pneu/suspensão: eixo e lado (posição da bolinha no modelo do veículo).
       axle?: string;
       side?: string;
@@ -265,7 +265,7 @@ export const api = {
   updateProblemDetails: (
     orderId: string,
     approvalId: string,
-    payload: { note?: string; partUsages?: { inventoryPartId: string; quantity: number }[]; files?: File[] },
+    payload: { note?: string; partUsages?: { inventoryPartId: string; quantity: number; unitCost?: number }[]; files?: File[] },
     token: string
   ) => {
     const form = new FormData();
@@ -369,7 +369,7 @@ export const api = {
   priceProblem: (
     orderId: string,
     approvalId: string,
-    payload: { name?: string; description?: string; axle?: string | null; side?: string | null; laborValue: number; partUsages: { inventoryPartId: string; quantity: number }[] },
+    payload: { name?: string; description?: string; axle?: string | null; side?: string | null; laborValue: number; partUsages: { inventoryPartId: string; quantity: number; unitCost?: number }[] },
     token: string
   ) =>
     request<{ approval: unknown; part: unknown; event: unknown }>(

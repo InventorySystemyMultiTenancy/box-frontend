@@ -12,6 +12,7 @@ import type { FinancialEntry } from "@/lib/types";
 import { openPrintableReport, escapeHtml, formatCurrencyBRL } from "@/lib/printable-report";
 import { ScrollX } from "@/components/ui/scroll-x";
 import styles from "./dashboard.module.css";
+import { decimalInput } from "@/lib/decimal-input";
 
 const EMPTY_FORM = { category: "", description: "", amount: "", occurredAt: new Date().toISOString().slice(0, 10) };
 
@@ -140,11 +141,10 @@ export default function GastosPanel({ backTo }: { backTo?: { href: string; label
           <label>
             Valor
             <input
-              type="number"
-              min="0"
-              step="0.01"
+              type="text"
+              inputMode="decimal"
               value={form.amount}
-              onChange={(e) => setForm((prev) => ({ ...prev, amount: e.target.value }))}
+              onChange={(e) => setForm((prev) => ({ ...prev, amount: decimalInput(e.target.value) }))}
               required
             />
           </label>
@@ -347,7 +347,7 @@ function MyExpensesList({
                   </td>
                   {showAuthor && <td>{entry.createdBy?.name ?? "—"}</td>}
                   <td>
-                    <input type="number" min="0" step="0.01" value={edit.amount} onChange={(e) => setEdit((p) => ({ ...p, amount: e.target.value }))} style={{ width: 110 }} />
+                    <input type="text" inputMode="decimal" value={edit.amount} onChange={(e) => setEdit((p) => ({ ...p, amount: decimalInput(e.target.value) }))} style={{ width: 110 }} />
                   </td>
                   <td>
                     <button type="button" className={styles.linkButton} disabled={savingId === entry.id} onClick={() => saveEdit(entry.id)}>

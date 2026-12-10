@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ShowMoreButton, useVisibleItems } from "@/components/ui/show-more";
 import styles from "./dashboard.module.css";
+import { decimalInput } from "@/lib/decimal-input";
 
 function photoUrl(url?: string | null) {
   if (!url) return "";
@@ -110,7 +111,7 @@ export default function AdminPartsPanel() {
           </label>
           <label>
             Preço (R$)
-            <input type="number" min="0" step="0.01" value={form.unitCost} onChange={(e) => setForm((prev) => ({ ...prev, unitCost: e.target.value }))} required />
+            <input type="text" inputMode="decimal" value={form.unitCost} onChange={(e) => setForm((prev) => ({ ...prev, unitCost: decimalInput(e.target.value) }))} required />
           </label>
           <label>
             Código / SKU (opcional)

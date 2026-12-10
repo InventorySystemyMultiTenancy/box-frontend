@@ -18,6 +18,7 @@ import { Plus, ClipboardList, CheckCircle2, AlertTriangle, Wrench, Car, ArrowLef
 import { matchesSearch } from "@/lib/utils";
 import { TOW_ROW_STYLE, TowBadge } from "@/components/dashboard/TowBadge";
 import styles from "./dashboard.module.css";
+import { projectDateLabel } from "@/lib/project-date";
 
 function orderSearchFields(order: ServiceOrder): (string | null | undefined)[] {
   return [order.vehicle.brand, order.vehicle.model, order.vehicle.plate, order.vehicle.owner?.name, order.code, order.ssNumber, ...(order.assignees ?? []).map((a) => a.user.name)];
@@ -234,7 +235,7 @@ export default function MechanicProjectsPanel() {
                       {order.vehicle.brand} {order.vehicle.model} {order.vehicle.year}
                       {order.vehicle.plate ? ` · ${order.vehicle.plate}` : ""}
                     </strong>
-                    <span>{order.code}{order.ssNumber ? ` · SS ${order.ssNumber}` : ""}</span>
+                    <span>{order.code}{order.ssNumber ? ` · SS ${order.ssNumber}` : ""} · {projectDateLabel(order)}</span>
                   </div>
                   <span className={`${styles.badge} ${styles[`tone-${STATUS_TONE[order.status]}`]}`}>
                     <i className={styles.dot} />
@@ -334,6 +335,7 @@ export default function MechanicProjectsPanel() {
                   <span>
                     {order.code}
                     {order.vehicle.owner?.name ? ` · ${order.vehicle.owner.name}` : ""}
+                    {` · ${projectDateLabel(order)}`}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -383,7 +385,7 @@ export default function MechanicProjectsPanel() {
                     {order.vehicle.brand} {order.vehicle.model} {order.vehicle.year}
                     {order.vehicle.plate ? ` · ${order.vehicle.plate}` : ""}
                   </strong>
-                  <span>{order.code}{order.ssNumber ? ` · SS ${order.ssNumber}` : ""}</span>
+                  <span>{order.code}{order.ssNumber ? ` · SS ${order.ssNumber}` : ""} · {projectDateLabel(order)}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   {order.isTow && <TowBadge />}

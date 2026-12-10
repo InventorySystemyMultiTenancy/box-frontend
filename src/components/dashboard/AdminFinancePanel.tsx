@@ -9,6 +9,7 @@ import { FinancialEntry } from "@/lib/types";
 import { FinanceCostBreakdownChart, FinanceTrendChart, MonthlyPoint } from "@/components/dashboard/FinanceCharts";
 import { openPrintableReport, escapeHtml, formatCurrencyBRL } from "@/lib/printable-report";
 import styles from "./dashboard.module.css";
+import { decimalInput } from "@/lib/decimal-input";
 
 interface Summary {
   income: number;
@@ -169,7 +170,7 @@ export default function AdminFinancePanel() {
           </label>
           <label>
             Valor
-            <input type="number" min="0" step="0.01" value={form.amount} onChange={(e) => setForm((prev) => ({ ...prev, amount: e.target.value }))} required />
+            <input type="text" inputMode="decimal" value={form.amount} onChange={(e) => setForm((prev) => ({ ...prev, amount: decimalInput(e.target.value) }))} required />
           </label>
           <label className={styles.fullField}>
             Descrição

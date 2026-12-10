@@ -117,6 +117,8 @@ export interface Vehicle {
   version?: string | null;
   mileage: number;
   owner?: VehicleOwner;
+  // Só na busca global: projetos do veículo (mais recentes primeiro).
+  serviceOrders?: { id: string; code: string; receivedAt?: string | null; completedAt?: string | null }[];
 }
 
 export interface Media {

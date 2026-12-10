@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { QuoteRequest } from "@/lib/types";
 import styles from "./dashboard.module.css";
+import { decimalInput } from "@/lib/decimal-input";
 
 export default function QuoteRequestQueueCard({
   request,
@@ -71,7 +72,7 @@ export default function QuoteRequestQueueCard({
           </label>
           <label>
             Valor inicial para o agendamento (opcional)
-            <input type="number" min="0" step="0.01" value={initialValue} onChange={(e) => setInitialValue(e.target.value)} />
+            <input type="text" inputMode="decimal" value={initialValue} onChange={(e) => setInitialValue(decimalInput(e.target.value))} />
           </label>
           <div className={styles.approvalActions}>
             <button className={styles.btnApprove} type="submit" disabled={busy || !scheduledAt}>

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ApiError } from "@/lib/api";
 import type { Approval, ProblemPartUsage, VehiclePart } from "@/lib/types";
 import styles from "./dashboard.module.css";
+import { decimalInput } from "@/lib/decimal-input";
 
 const brl = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -85,14 +86,12 @@ export default function ServicePartsPanel({
       <label className="grid gap-1 text-xs text-muted-foreground">
         Valor unit.
         <input
-          type="number"
-          min="0"
-          step="0.01"
+          type="text"
           inputMode="decimal"
           className="h-9 w-28 rounded-md border bg-background px-2 text-base text-foreground sm:h-8 sm:text-sm"
           autoFocus
           value={unitCost}
-          onChange={(e) => setUnitCost(e.target.value)}
+          onChange={(e) => setUnitCost(decimalInput(e.target.value))}
         />
       </label>
       <span className="pb-2 text-sm text-muted-foreground">= {brl((Number(unitCost) || 0) * (Math.floor(Number(quantity)) || 0))}</span>

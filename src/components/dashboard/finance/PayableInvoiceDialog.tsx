@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CameraOrGalleryPicker } from "@/components/ui/camera-or-gallery-picker";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { decimalInput } from "@/lib/decimal-input";
 
 /** Dados extras da nota cadastrada junto com a conta a pagar (vão em invoiceDetails). */
 export interface PayableInvoiceDetails {
@@ -181,15 +182,15 @@ export function PayableInvoiceDialog({
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="pi-total">Valor total</Label>
-              <Input id="pi-total" type="number" min="0" step="0.01" value={form.totalAmount} onChange={(e) => set("totalAmount", e.target.value)} />
+              <Input id="pi-total" type="text" inputMode="decimal" value={form.totalAmount} onChange={(e) => set("totalAmount", decimalInput(e.target.value))} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="pi-tax">Impostos</Label>
-              <Input id="pi-tax" type="number" min="0" step="0.01" value={form.taxAmount} onChange={(e) => set("taxAmount", e.target.value)} />
+              <Input id="pi-tax" type="text" inputMode="decimal" value={form.taxAmount} onChange={(e) => set("taxAmount", decimalInput(e.target.value))} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="pi-discount">Desconto</Label>
-              <Input id="pi-discount" type="number" min="0" step="0.01" value={form.discountAmount} onChange={(e) => set("discountAmount", e.target.value)} />
+              <Input id="pi-discount" type="text" inputMode="decimal" value={form.discountAmount} onChange={(e) => set("discountAmount", decimalInput(e.target.value))} />
             </div>
             <div className="col-span-2 grid gap-1.5">
               <Label htmlFor="pi-nature">Natureza da operação</Label>
