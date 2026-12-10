@@ -380,6 +380,13 @@ export const api = {
 
   inventoryParts: (token: string) => request<{ parts: unknown[] }>("/api/inventory-parts", {}, token),
 
+  // "Excluir do cadastro": desativa a peça (some das listas; projetos antigos continuam com ela).
+  deactivateInventoryPart: (id: string, token: string) => {
+    const form = new FormData();
+    form.append("active", "false");
+    return request<{ part: unknown }>(`/api/inventory-parts/${id}`, { method: "PATCH", body: form }, token);
+  },
+
   saveInventoryPart: (
     payload: {
       id?: string;

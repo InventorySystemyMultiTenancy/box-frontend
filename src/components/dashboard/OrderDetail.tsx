@@ -34,6 +34,7 @@ import { bankAccountLabel } from "@/lib/bank-accounts";
 
 
 import { decimalInput, usageUnitCost } from "@/lib/decimal-input";
+import { RemoveCatalogPartButton } from "@/components/dashboard/RemoveCatalogPartButton";
 
 /** Painel completo de uma ordem de serviço — status, timeline, aprovação e esquema do
  * veículo. Usado tanto na área do cliente quanto no projeto selecionado pelo mecânico. */
@@ -314,6 +315,23 @@ export default function OrderDetail({
     const part = result.part as InventoryPart;
     setInventoryParts((prev) => [...prev, part]);
     return part;
+  }
+
+  // "Excluir do cadastro" (lixeira ao lado da escolha da peça): desativa a peça — some das
+  // listas, mas projetos que já usaram continuam com ela. Linhas que estavam com ela ficam vazias.
+  async function removeInventoryPart(part: InventoryPart): Promise<boolean> {
+    if (!token) return false;
+    try {
+      await api.deactivateInventoryPart(part.id, token);
+      setInventoryParts((prev) => prev.map((p) => (p.id === part.id ? { ...p, active: false } : p)));
+      setProblemUsages((prev) => prev.map((u) => (u.inventoryPartId === part.id ? { ...u, inventoryPartId: "", unitCost: "" } : u)));
+      setPriceForm((prev) => (prev.inventoryPartId === part.id ? { ...prev, inventoryPartId: "", unitCost: "" } : prev));
+      toast.success(`"${part.name}" excluído do cadastro.`);
+      return true;
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Não foi possível excluir do cadastro.");
+      return false;
+    }
   }
 
   async function createInventoryPart() {
@@ -1190,6 +1208,7 @@ export default function OrderDetail({
               onEditDiagnosis={isStaff ? editDiagnosis : undefined}
               extraActions={pickupActions}
               onCreatePart={isAdmin ? createInventoryPartRequest : undefined}
+              onRemovePart={isAdmin ? removeInventoryPart : undefined}
               onGeneratePdf={isAdmin ? generateServicePdf : undefined}
             />
             {canViewPrices && (
@@ -1444,6 +1463,10 @@ export default function OrderDetail({
                               </option>
                             ))}
                           </select>
+                          <RemoveCatalogPartButton
+                            part={inventoryParts.find((p) => p.id === usage.inventoryPartId)}
+                            onRemove={removeInventoryPart}
+                          />
                           <input
                             type="number"
                             min="1"
@@ -1574,6 +1597,10 @@ export default function OrderDetail({
                       </option>
                     ))}
                   </select>
+                  <RemoveCatalogPartButton
+                    part={inventoryParts.find((p) => p.id === priceForm.inventoryPartId)}
+                    onRemove={removeInventoryPart}
+                  />
                 </label>
                 <label>
                   Quantidade

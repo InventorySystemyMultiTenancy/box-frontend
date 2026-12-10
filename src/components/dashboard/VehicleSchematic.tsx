@@ -15,6 +15,7 @@ import { API_URL } from "@/lib/api";
 import { Approval, DIAGNOSIS_PART_KEY, DiagnosisSpot, InventoryPart, PART_STATUS_LABELS, PART_STATUS_TONE, VehiclePart } from "@/lib/types";
 import styles from "./dashboard.module.css";
 import { decimalInput } from "@/lib/decimal-input";
+import { RemoveCatalogPartButton } from "@/components/dashboard/RemoveCatalogPartButton";
 
 const HOTSPOT_POSITIONS: Record<string, { x: number; y: number }> = {
   motor: { x: 150, y: 92 },
@@ -216,6 +217,7 @@ export default function VehicleSchematic({
   onUpdateProblem,
   onEditDiagnosis,
   onCreatePart,
+  onRemovePart,
   onGeneratePdf,
   extraActions,
 }: {
@@ -233,6 +235,8 @@ export default function VehicleSchematic({
   // Cadastra peça nova direto do schematic (botões "Adicionar peça"/"Detalhes") — sem
   // isso, os botões "+ cadastrar nova" simplesmente não aparecem (ver uso abaixo).
   onCreatePart?: (data: { name: string; unitCost: string }) => Promise<InventoryPart>;
+  // Lixeira ao lado da escolha da peça: tira do cadastro (duplicados). Devolve true se deu certo.
+  onRemovePart?: (part: InventoryPart) => Promise<boolean>;
   onPriceProblem?: (
     approvalId: string,
     data: { name?: string; description?: string; axle?: string | null; side?: string | null; laborValue: number; partUsages: { inventoryPartId: string; quantity: number; unitCost?: number }[] }
@@ -778,13 +782,20 @@ export default function VehicleSchematic({
                               onChange={(e) => updateUsageRow(setPriceUsages, index, "inventoryPartId", e.target.value)}
                             >
                               <option value="">Nenhuma peça</option>
-                              {inventoryParts.filter((part) => part.active).map((part) => (
+                              {inventoryParts.filter((part) => part.active || part.id === row.inventoryPartId).map((part) => (
                                 <option key={part.id} value={part.id}>
                                   {part.name}
                                   {part.unitCost != null ? ` · R$ ${part.unitCost.toFixed(2)}` : ""}
                                 </option>
                               ))}
                             </select>
+                            {onRemovePart && (
+                              <RemoveCatalogPartButton
+                                part={inventoryParts.find((p) => p.id === row.inventoryPartId)}
+                                onRemove={onRemovePart}
+                                onRemoved={(id) => setPriceUsages((prev) => prev.map((r) => (r.inventoryPartId === id ? { ...r, inventoryPartId: "", unitCost: "" } : r)))}
+                              />
+                            )}
                           </label>
                           <label>
                             Quantidade
@@ -850,12 +861,19 @@ export default function VehicleSchematic({
                               onChange={(e) => updateUsageRow(setDetailUsages, index, "inventoryPartId", e.target.value)}
                             >
                               <option value="">Selecione</option>
-                              {inventoryParts.filter((part) => part.active).map((part) => (
+                              {inventoryParts.filter((part) => part.active || part.id === row.inventoryPartId).map((part) => (
                                 <option key={part.id} value={part.id}>
                                   {part.name}
                                 </option>
                               ))}
                             </select>
+                            {onRemovePart && (
+                              <RemoveCatalogPartButton
+                                part={inventoryParts.find((p) => p.id === row.inventoryPartId)}
+                                onRemove={onRemovePart}
+                                onRemoved={(id) => setDetailUsages((prev) => prev.map((r) => (r.inventoryPartId === id ? { ...r, inventoryPartId: "", unitCost: "" } : r)))}
+                              />
+                            )}
                           </label>
                           <label>
                             Quantidade
